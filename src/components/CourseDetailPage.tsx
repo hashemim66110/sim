@@ -36,6 +36,7 @@ import {
   formatRelativeStartFa,
   isSessionStartingSoon,
 } from '../utils/jalaliTime';
+import { lmsCache } from '../utils/lmsCache';
 import { Navbar } from './Navbar';
 import { PullToRefresh } from './PullToRefresh';
 
@@ -43,12 +44,63 @@ type DetailTab = 'all' | CourseItemType | 'chat';
 
 interface CourseDetailPageProps {
   course: Course;
+  termId?: string | null;
   studentName: string;
   isDark: boolean;
   onToggleTheme: () => void;
   onBack: () => void;
   onLogout: () => void;
   onSessionExpired: () => void;
+}
+
+function buildSeededDetail(course: Course, termId?: string | null): CourseDetail | null {
+  const cached = lmsCache.getCourseDetail(course.id);
+  if (cached) return cached;
+
+  const seededItems: CourseDetailItem[] = [];
+  const sessions = lmsCache.getSessions(termId)?.sessions ?? [];
+  const quizzes = lmsCache.getQuizzes(termId)?.quizzes ?? [];
+
+  sessions
+    .filter((s) => s.courseId === course.id)
+    .forEach((s, idx) => {
+      seededItems.push({
+        id: s.sessionId,
+        order: idx,
+        type: 'session',
+        title: s.title,
+        dateLabel: s.dateLabel,
+        duration: s.duration,
+        statusLabel: s.statusLabel,
+        status: s.status,
+        startsAtMs: s.startsAtMs,
+      });
+    });
+
+  quizzes
+    .filter((q) => q.courseId === course.id)
+    .forEach((q, idx) => {
+      seededItems.push({
+        id: q.quizId,
+        order: idx,
+        type: 'quiz',
+        title: q.title,
+        url: q.url,
+        dateLabel: q.dateLabel,
+        duration: q.duration,
+        statusLabel: q.statusLabel,
+        status: q.status,
+      });
+    });
+
+  if (seededItems.length === 0) return null;
+
+  return {
+    courseId: course.id,
+    title: course.title,
+    code: course.code,
+    items: seededItems,
+  };
 }
 
 const ITEM_META: Record<CourseItemType, { label: string; icon: typeof Video }> = {
@@ -60,6 +112,7 @@ const ITEM_META: Record<CourseItemType, { label: string; icon: typeof Video }> =
 
 export function CourseDetailPage({
   course,
+  termId,
   studentName,
   isDark,
   onToggleTheme,
@@ -67,8 +120,13 @@ export function CourseDetailPage({
   onLogout,
   onSessionExpired,
 }: CourseDetailPageProps) {
-  const [detail, setDetail] = useState<CourseDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [detail, setDetail] = useState<CourseDetail | null>(() =>
+    buildSeededDetail(course, termId)
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => !buildSeededDetail(course, termId)
+  );
+  const [isRevalidating, setIsRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>('all');
 
@@ -77,7 +135,9 @@ export function CourseDetailPage({
   const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
     useAutoJoinContext();
 
-  const [chats, setChats] = useState<CourseChatMessage[]>([]);
+  const [chats, setChats] = useState<CourseChatMessage[]>(
+    () => lmsCache.getCourseChats(course.id) ?? []
+  );
   const [chatLoaded, setChatLoaded] = useState(false);
   const [isLoadingChats, setIsLoadingChats] = useState(false);
   const [chatMessage, setChatMessage] = useState('');
@@ -88,31 +148,44 @@ export function CourseDetailPage({
   const barColor = getCourseBarColor(course.id);
 
   const loadDetail = useCallback(async () => {
-    setIsLoading(true);
+    const hasExisting = Boolean(detail);
+    if (hasExisting) {
+      setIsRevalidating(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const data = await getCourseDetail(course.id);
+      lmsCache.setCourseDetail(course.id, data);
       setDetail(data);
     } catch (err) {
       if (err instanceof AuthError) {
         onSessionExpired();
         return;
       }
-      setError(err instanceof Error ? err.message : 'خطا در دریافت جزئیات درس');
+      if (!hasExisting) {
+        setError(err instanceof Error ? err.message : 'خطا در دریافت جزئیات درس');
+      }
     } finally {
       setIsLoading(false);
+      setIsRevalidating(false);
     }
-  }, [course.id, onSessionExpired]);
+  }, [course.id, detail, onSessionExpired]);
 
   const loadChats = useCallback(async () => {
-    setIsLoadingChats(true);
+    const hasCached = Boolean(lmsCache.getCourseChats(course.id));
+    if (!hasCached) setIsLoadingChats(true);
     setChatError(null);
     try {
       const data = await getCourseChats(course.id);
+      lmsCache.setCourseChats(course.id, data);
       setChats(data);
       setChatLoaded(true);
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'خطا در دریافت پیام‌ها');
+      if (!hasCached) {
+        setChatError(err instanceof Error ? err.message : 'خطا در دریافت پیام‌ها');
+      }
     } finally {
       setIsLoadingChats(false);
     }
@@ -120,7 +193,9 @@ export function CourseDetailPage({
 
   useEffect(() => {
     void loadDetail();
-  }, [loadDetail]);
+    // Only run when switching course
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [course.id]);
 
   useEffect(() => {
     if (activeTab === 'chat' && !chatLoaded) {
@@ -486,7 +561,7 @@ export function CourseDetailPage({
 
       <PullToRefresh
         onRefresh={() => (activeTab === 'chat' ? loadChats() : loadDetail())}
-        isRefreshing={isLoading || isLoadingChats}
+        isRefreshing={isLoading || isRevalidating || isLoadingChats}
       >
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {/* Wide Hero Header sharing viewTransitionName with CourseCard */}
@@ -512,8 +587,21 @@ export function CourseDetailPage({
                 <bdi>{detail?.title || course.title}</bdi>
               </h1>
 
-              <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
-                استاد: <bdi>{course.instructor}</bdi>
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-[var(--text-secondary)]">
+                <span>
+                  استاد: <bdi>{course.instructor}</bdi>
+                </span>
+                {isRevalidating && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                      <span>در حال همگام‌سازی</span>
+                    </span>
+                  </>
+                )}
               </p>
             </div>
 

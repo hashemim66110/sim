@@ -8,6 +8,7 @@ import { LoginPage } from './components/LoginPage';
 import { AutoJoinProvider } from './context/AutoJoinContext';
 import { AuthError, getCourses, loginToLms, logoutFromLms } from './services/lmsApi';
 import type { Course, CoursesResponse } from './types/lms';
+import { lmsCache } from './utils/lmsCache';
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => void;
@@ -31,6 +32,7 @@ export default function App() {
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [sessionData, setSessionData] = useState<CoursesResponse | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [selectedTermId, setSelectedTermId] = useState<string | null>(null);
 
   const toggleTheme = useCallback(() => {
     setIsDark((prev) => {
@@ -44,11 +46,13 @@ export default function App() {
   const restoreSession = useCallback(async () => {
     try {
       const data = await getCourses();
+      lmsCache.setCourses(data.selectedTermId, data);
       setSessionData(data);
     } catch (err) {
       if (!(err instanceof AuthError)) {
         // Silent fail on initial check; show login screen
       }
+      lmsCache.clear();
       setSessionData(null);
     } finally {
       setIsCheckingSession(false);
@@ -60,25 +64,30 @@ export default function App() {
   }, [restoreSession]);
 
   const handleLogin = useCallback(async (username: string, password: string) => {
+    lmsCache.clear();
     await loginToLms(username, password);
     const data = await getCourses();
+    lmsCache.setCourses(data.selectedTermId, data);
     setSelectedCourse(null);
     setSessionData(data);
   }, []);
 
   const handleLogout = useCallback(async () => {
     await logoutFromLms();
+    lmsCache.clear();
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
 
   const handleSessionExpired = useCallback(() => {
+    lmsCache.clear();
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
 
-  const handleSelectCourse = useCallback((course: Course) => {
+  const handleSelectCourse = useCallback((course: Course, termId?: string) => {
     runWithViewTransition(() => {
+      if (termId) setSelectedTermId(termId);
       setSelectedCourse(course);
     });
   }, []);
@@ -112,6 +121,7 @@ export default function App() {
       {selectedCourse ? (
         <CourseDetailPage
           course={selectedCourse}
+          termId={selectedTermId ?? sessionData.selectedTermId}
           studentName={sessionData.studentName}
           isDark={isDark}
           onToggleTheme={toggleTheme}

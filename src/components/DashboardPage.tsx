@@ -6,6 +6,7 @@ import { AuthError, getCourses, getQuizzes, getSessions } from '../services/lmsA
 import type { ClassSession, Course, CourseQuiz, Term } from '../types/lms';
 import { formatFaNumber } from '../utils/format';
 import { isSessionStartingSoon } from '../utils/jalaliTime';
+import { lmsCache } from '../utils/lmsCache';
 import { CourseCard } from './CourseCard';
 import { Navbar } from './Navbar';
 import { PullToRefresh } from './PullToRefresh';
@@ -20,7 +21,7 @@ interface DashboardPageProps {
   initialCourses: Course[];
   isDark: boolean;
   onToggleTheme: () => void;
-  onSelectCourse: (course: Course) => void;
+  onSelectCourse: (course: Course, termId?: string) => void;
   onLogout: () => void;
   onSessionExpired: () => void;
 }
@@ -38,12 +39,19 @@ export function DashboardPage({
 }: DashboardPageProps) {
   const [studentName, setStudentName] = useState(initialStudentName);
   const [terms, setTerms] = useState<Term[]>(initialTerms);
-  const [selectedTermId, setSelectedTermId] = useState<string>(initialTermId ?? '');
+  const initialTerm = initialTermId ?? '';
+  const [selectedTermId, setSelectedTermId] = useState<string>(initialTerm);
   const [activeTab, setActiveTab] = useState<ActiveTab>('courses');
 
-  const [courses, setCourses] = useState<Course[]>(initialCourses);
-  const [sessions, setSessions] = useState<ClassSession[]>([]);
-  const [quizzes, setQuizzes] = useState<CourseQuiz[]>([]);
+  const [courses, setCourses] = useState<Course[]>(
+    () => lmsCache.getCourses(initialTerm)?.courses ?? initialCourses
+  );
+  const [sessions, setSessions] = useState<ClassSession[]>(
+    () => lmsCache.getSessions(initialTerm)?.sessions ?? []
+  );
+  const [quizzes, setQuizzes] = useState<CourseQuiz[]>(
+    () => lmsCache.getQuizzes(initialTerm)?.quizzes ?? []
+  );
   const [statusLoadedForTerm, setStatusLoadedForTerm] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,12 +69,24 @@ export function DashboardPage({
       setError(null);
       try {
         if (tab === 'courses') {
+          const cached = lmsCache.getCourses(termId);
+          if (cached && !force) {
+            setCourses(cached.courses);
+            setIsLoading(false);
+          }
           const data = await getCourses(termId || undefined);
+          lmsCache.setCourses(termId, data);
           setStudentName(data.studentName);
           if (data.terms.length > 0) setTerms(data.terms);
           setCourses(data.courses);
         } else {
+          const cached = lmsCache.getSessions(termId);
+          if (cached && !force) {
+            setSessions(cached.sessions);
+            setIsLoading(false);
+          }
           const data = await getSessions(termId || undefined);
+          lmsCache.setSessions(termId, data);
           setStudentName(data.studentName);
           if (data.terms.length > 0) setTerms(data.terms);
           setSessions(data.sessions);
@@ -95,6 +115,8 @@ export function DashboardPage({
           getQuizzes(selectedTermId || undefined),
         ]);
         if (cancelled) return;
+        lmsCache.setSessions(selectedTermId, sessionsData);
+        lmsCache.setQuizzes(selectedTermId, quizzesData);
         setSessions(sessionsData.sessions);
         setQuizzes(quizzesData.quizzes);
         setStatusLoadedForTerm(selectedTermId);
@@ -403,7 +425,7 @@ export function DashboardPage({
                       liveQuiz={liveQuizByCourseId.get(course.id)}
                       soonSession={soonSession}
                       autoJoin={autoJoin}
-                      onSelect={onSelectCourse}
+                      onSelect={(c) => onSelectCourse(c, selectedTermId)}
                       onScheduleAutoJoin={(session) => {
                         if (typeof session.startsAtMs === 'number') {
                           scheduleAutoJoin(

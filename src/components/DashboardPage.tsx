@@ -9,7 +9,7 @@ import { formatFaNumber } from '../utils/format';
 import { isSessionStartingSoon } from '../utils/jalaliTime';
 import { lmsCache } from '../utils/lmsCache';
 import { AnimatedTabs } from './AnimatedTabs';
-import { CourseCard } from './CourseCard';
+import { CourseCard, type CourseSummary } from './CourseCard';
 import { Navbar } from './Navbar';
 import { PullToRefresh } from './PullToRefresh';
 import { SessionList } from './SessionList';
@@ -199,6 +199,34 @@ export function DashboardPage({
     }
     return map;
   }, [autoJoinEntries]);
+
+  const summaryByCourseId = useMemo(() => {
+    const map = new Map<string, CourseSummary>();
+    const ensure = (courseId: string): CourseSummary => {
+      let existing = map.get(courseId);
+      if (!existing) {
+        existing = { totalSessions: 0, endedSessions: 0, upcomingSessions: 0, totalQuizzes: 0 };
+        map.set(courseId, existing);
+      }
+      return existing;
+    };
+
+    for (const s of sessions) {
+      if (!s.courseId) continue;
+      const entry = ensure(s.courseId);
+      entry.totalSessions++;
+      if (s.status === 'ended') entry.endedSessions++;
+      else if (s.status === 'upcoming') entry.upcomingSessions++;
+    }
+
+    for (const q of quizzes) {
+      if (!q.courseId) continue;
+      const entry = ensure(q.courseId);
+      entry.totalQuizzes++;
+    }
+
+    return map;
+  }, [quizzes, sessions]);
 
   const liveCount = useMemo(() => {
     const ids = new Set<string>();
@@ -425,6 +453,16 @@ export function DashboardPage({
                       key={course.id}
                       course={course}
                       nowMs={nowMs}
+                      summary={
+                        statusLoadedForTerm === selectedTermId
+                          ? (summaryByCourseId.get(course.id) ?? {
+                              totalSessions: 0,
+                              endedSessions: 0,
+                              upcomingSessions: 0,
+                              totalQuizzes: 0,
+                            })
+                          : summaryByCourseId.get(course.id)
+                      }
                       liveSession={liveSessionByCourseId.get(course.id)}
                       liveQuiz={liveQuizByCourseId.get(course.id)}
                       soonSession={soonSession}

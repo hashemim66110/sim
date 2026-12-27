@@ -4,11 +4,20 @@ import type { AutoJoinEntry } from '../hooks/useAutoJoin';
 import { joinSession } from '../services/lmsApi';
 import type { ClassSession, Course, CourseQuiz } from '../types/lms';
 import { getCourseBarColor } from '../utils/courseTheme';
+import { formatFaNumber } from '../utils/format';
 import { formatCountdownFa, formatRelativeStartFa } from '../utils/jalaliTime';
+
+export interface CourseSummary {
+  totalSessions: number;
+  endedSessions: number;
+  upcomingSessions: number;
+  totalQuizzes: number;
+}
 
 interface CourseCardProps {
   course: Course;
   nowMs: number;
+  summary?: CourseSummary;
   liveSession?: ClassSession;
   liveQuiz?: CourseQuiz;
   soonSession?: ClassSession;
@@ -22,6 +31,7 @@ interface CourseCardProps {
 export function CourseCard({
   course,
   nowMs,
+  summary,
   liveSession,
   liveQuiz,
   soonSession,
@@ -146,6 +156,33 @@ export function CourseCard({
           <h3 className="mt-2.5 text-[16px] font-medium text-[var(--text)] transition-colors group-hover:text-[var(--accent)]">
             <bdi>{course.title}</bdi>
           </h3>
+
+          {summary && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[var(--text-muted)] tabular-nums">
+              {summary.totalSessions === 0 && summary.totalQuizzes === 0 ? (
+                <span>بدون جلسه یا آزمون ثبت‌شده</span>
+              ) : (
+                <>
+                  {summary.totalSessions > 0 && (
+                    <span>
+                      {formatFaNumber(summary.totalSessions)} جلسه
+                      {summary.endedSessions > 0
+                        ? ` (${formatFaNumber(summary.endedSessions)} برگزارشده)`
+                        : summary.upcomingSessions > 0
+                          ? ` (${formatFaNumber(summary.upcomingSessions)} پیش‌رو)`
+                          : ''}
+                    </span>
+                  )}
+                  {summary.totalSessions > 0 && summary.totalQuizzes > 0 && (
+                    <span aria-hidden="true">·</span>
+                  )}
+                  {summary.totalQuizzes > 0 && (
+                    <span>{formatFaNumber(summary.totalQuizzes)} آزمون</span>
+                  )}
+                </>
+              )}
+            </p>
+          )}
         </div>
 
         <div className="mt-5 space-y-2.5 border-t border-[var(--border)] pt-3.5">

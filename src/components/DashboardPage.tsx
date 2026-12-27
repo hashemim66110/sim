@@ -19,6 +19,8 @@ interface DashboardPageProps {
   initialTerms: Term[];
   initialTermId: string | null;
   initialCourses: Course[];
+  activeTab: ActiveTab;
+  onTabChange: (tab: ActiveTab) => void;
   isDark: boolean;
   onToggleTheme: () => void;
   onSelectCourse: (course: Course, termId?: string) => void;
@@ -31,6 +33,8 @@ export function DashboardPage({
   initialTerms,
   initialTermId,
   initialCourses,
+  activeTab,
+  onTabChange,
   isDark,
   onToggleTheme,
   onSelectCourse,
@@ -41,7 +45,6 @@ export function DashboardPage({
   const [terms, setTerms] = useState<Term[]>(initialTerms);
   const initialTerm = initialTermId ?? '';
   const [selectedTermId, setSelectedTermId] = useState<string>(initialTerm);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('courses');
 
   const [courses, setCourses] = useState<Course[]>(
     () => lmsCache.getCourses(initialTerm)?.courses ?? initialCourses
@@ -354,7 +357,7 @@ export function DashboardPage({
           <button
             type="button"
             onClick={() => {
-              setActiveTab('courses');
+              onTabChange('courses');
               void loadData('courses', selectedTermId, false);
             }}
             className={`relative -mb-px pb-3 text-[14px] font-medium transition-colors ${
@@ -368,7 +371,7 @@ export function DashboardPage({
 
           <button
             type="button"
-            onClick={() => setActiveTab('sessions')}
+            onClick={() => onTabChange('sessions')}
             className={`relative -mb-px pb-3 text-[14px] font-medium transition-colors ${
               activeTab === 'sessions'
                 ? 'border-b-2 border-[var(--text)] text-[var(--text)]'

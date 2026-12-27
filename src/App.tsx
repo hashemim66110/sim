@@ -33,6 +33,10 @@ export default function App() {
   const [sessionData, setSessionData] = useState<CoursesResponse | null>(null);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [selectedTermId, setSelectedTermId] = useState<string | null>(null);
+  const [dashboardTab, setDashboardTab] = useState<'courses' | 'sessions'>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('tab') === 'sessions' ? 'sessions' : 'courses';
+  });
 
   const toggleTheme = useCallback(() => {
     setIsDark((prev) => {
@@ -48,6 +52,17 @@ export default function App() {
       const data = await getCourses();
       lmsCache.setCourses(data.selectedTermId, data);
       setSessionData(data);
+
+      const params = new URLSearchParams(window.location.search);
+      const courseId = params.get('course');
+      if (courseId) {
+        const matched = data.courses.find((c) => c.id === courseId);
+        if (matched) {
+          setSelectedCourse(matched);
+        } else {
+          window.history.replaceState({ view: 'dashboard', tab: 'courses' }, '', '/');
+        }
+      }
     } catch (err) {
       if (!(err instanceof AuthError)) {
         // Silent fail on initial check; show login screen
@@ -63,11 +78,39 @@ export default function App() {
     void restoreSession();
   }, [restoreSession]);
 
+  // Sync in-app navigation with browser/mobile Back & Forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const courseId = params.get('course');
+      const tab = params.get('tab') === 'sessions' ? 'sessions' : 'courses';
+
+      runWithViewTransition(() => {
+        setDashboardTab(tab);
+        if (courseId && sessionData) {
+          const allCourses = [
+            ...sessionData.courses,
+            ...(lmsCache.getCourses(selectedTermId)?.courses ?? []),
+          ];
+          const matched = allCourses.find((c) => c.id === courseId) ?? null;
+          setSelectedCourse(matched);
+        } else {
+          setSelectedCourse(null);
+        }
+      });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [selectedTermId, sessionData]);
+
   const handleLogin = useCallback(async (username: string, password: string) => {
     lmsCache.clear();
     await loginToLms(username, password);
     const data = await getCourses();
     lmsCache.setCourses(data.selectedTermId, data);
+    window.history.replaceState({ view: 'dashboard', tab: 'courses' }, '', '/');
+    setDashboardTab('courses');
     setSelectedCourse(null);
     setSessionData(data);
   }, []);
@@ -75,28 +118,59 @@ export default function App() {
   const handleLogout = useCallback(async () => {
     await logoutFromLms();
     lmsCache.clear();
+    window.history.replaceState(null, '', '/');
+    setDashboardTab('courses');
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
 
   const handleSessionExpired = useCallback(() => {
     lmsCache.clear();
+    window.history.replaceState(null, '', '/');
+    setDashboardTab('courses');
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
 
   const handleSelectCourse = useCallback((course: Course, termId?: string) => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('course', course.id);
+    window.history.pushState({ view: 'course', courseId: course.id }, '', `/?${params.toString()}`);
+
     runWithViewTransition(() => {
       if (termId) setSelectedTermId(termId);
       setSelectedCourse(course);
     });
   }, []);
 
+  const handleTabChange = useCallback((tab: 'courses' | 'sessions') => {
+    const params = new URLSearchParams();
+    if (tab === 'sessions') {
+      params.set('tab', 'sessions');
+    }
+    const nextUrl = params.toString() ? `/?${params.toString()}` : '/';
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.pushState({ view: 'dashboard', tab }, '', nextUrl);
+    }
+    setDashboardTab(tab);
+  }, []);
+
   const handleBackToDashboard = useCallback(() => {
+    const state = window.history.state as { view?: string } | null;
+    if (state?.view === 'course') {
+      window.history.back();
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (dashboardTab === 'sessions') params.set('tab', 'sessions');
+    const nextUrl = params.toString() ? `/?${params.toString()}` : '/';
+    window.history.replaceState({ view: 'dashboard', tab: dashboardTab }, '', nextUrl);
+
     runWithViewTransition(() => {
       setSelectedCourse(null);
     });
-  }, []);
+  }, [dashboardTab]);
 
   if (isCheckingSession) {
     return (
@@ -135,6 +209,8 @@ export default function App() {
           initialTerms={sessionData.terms}
           initialTermId={sessionData.selectedTermId}
           initialCourses={sessionData.courses}
+          activeTab={dashboardTab}
+          onTabChange={handleTabChange}
           isDark={isDark}
           onToggleTheme={toggleTheme}
           onSelectCourse={handleSelectCourse}

@@ -50,19 +50,16 @@ export function LoginPage({ isDark, onToggleTheme, onLogin }: LoginPageProps) {
 
       <div className="animate-enter w-full max-w-[400px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[0_8px_24px_rgba(0,0,0,0.05)] sm:p-8 dark:shadow-none">
         <div className="mb-8 flex flex-col items-start">
-          <div className="mb-4 flex items-center gap-2.5">
+          <div className="mb-3 flex items-center gap-2.5">
             <span
               aria-hidden="true"
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--text)] text-[15px] font-semibold text-[var(--surface)]"
             >
-              ا
+              س
             </span>
-            <span className="text-[18px] font-semibold text-[var(--text)]">المس</span>
+            <h1 className="text-[22px] font-semibold text-[var(--text)]">سیم</h1>
           </div>
-          <h1 className="text-[22px] font-medium text-[var(--text)]">ورود به حساب دانشجویی</h1>
-          <p className="mt-1.5 text-[14px] text-[var(--text-secondary)]">
-            اتصال مستقیم به سامانه آموزش مجازی دانشگاه ملی مهارت
-          </p>
+          <p className="text-[14px] text-[var(--text-secondary)]">سامانه یادگیری مدرن</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

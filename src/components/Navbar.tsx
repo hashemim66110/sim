@@ -35,10 +35,10 @@ export function Navbar({
               aria-hidden="true"
               className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--text)] text-[13px] font-semibold text-[var(--surface)]"
             >
-              ا
+              س
             </span>
             <div className="flex min-w-0 items-baseline gap-2">
-              <span className="text-[15px] font-semibold text-[var(--text)]">المس</span>
+              <span className="text-[15px] font-semibold text-[var(--text)]">سیم</span>
               <span className="hidden h-3 w-px bg-[var(--border-strong)] sm:inline-block" />
               <span className="hidden truncate text-[13px] text-[var(--text-secondary)] sm:inline">
                 <bdi>{studentName}</bdi>

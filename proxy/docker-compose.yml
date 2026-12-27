@@ -1,0 +1,11 @@
+services:
+  sim-proxy:
+    build: .
+    image: sim-lms-proxy:latest
+    container_name: sim-lms-proxy
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      LMS_HOST: lms14.tvu.ac.ir
+      ALLOWED_ORIGIN: https://sim.lsoc.ir

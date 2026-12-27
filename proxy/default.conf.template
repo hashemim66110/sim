@@ -1,0 +1,51 @@
+server {
+    listen 80;
+    server_name _;
+
+    client_max_body_size 50m;
+
+    location = /healthz {
+        access_log off;
+        add_header Content-Type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        # Handle CORS preflight requests
+        if ($request_method = 'OPTIONS') {
+            add_header 'Access-Control-Allow-Origin' '${ALLOWED_ORIGIN}' always;
+            add_header 'Access-Control-Allow-Credentials' 'true' always;
+            add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, PATCH, DELETE, OPTIONS' always;
+            add_header 'Access-Control-Allow-Headers' 'Content-Type, Authorization, X-Requested-With' always;
+            add_header 'Access-Control-Max-Age' 86400 always;
+            return 204;
+        }
+
+        proxy_pass https://${LMS_HOST};
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${LMS_HOST};
+        proxy_set_header Origin https://${LMS_HOST};
+        proxy_set_header Referer https://${LMS_HOST}/;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Rewrite redirects so the client stays on the proxy origin
+        proxy_redirect https://${LMS_HOST}/./ /;
+        proxy_redirect https://${LMS_HOST}/ /;
+        proxy_redirect http://${LMS_HOST}/ /;
+
+        # Rewrite cookies so they work over HTTPS across sim.lsoc.ir -> proxy domain
+        proxy_cookie_domain ${LMS_HOST} $host;
+        proxy_cookie_path ~*^/.* /;
+        proxy_cookie_flags ~ secure samesite=none;
+
+        # Remove upstream CORS headers (if any) and set ours cleanly
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        add_header 'Access-Control-Allow-Origin' '${ALLOWED_ORIGIN}' always;
+        add_header 'Access-Control-Allow-Credentials' 'true' always;
+        add_header 'Access-Control-Expose-Headers' 'Location' always;
+        add_header 'Vary' 'Origin' always;
+    }
+}

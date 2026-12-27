@@ -1,47 +1,118 @@
 import { useEffect, useState } from 'react';
-import { Clock, ExternalLink, Loader2, X } from 'lucide-react';
+import { Clock, ExternalLink, Loader2, Video, X } from 'lucide-react';
 import { useAutoJoinContext } from '../context/AutoJoinContext';
-import type { AutoJoinEntry } from '../hooks/useAutoJoin';
+import { useToast } from '../context/ToastContext';
+import { makeSessionKey, type AutoJoinEntry } from '../hooks/useAutoJoin';
+import { joinSession } from '../services/lmsApi';
+import type { ClassSession } from '../types/lms';
 import { formatCountdownFa } from '../utils/jalaliTime';
 
 const EXIT_MS = 300;
 
 export function AutoJoinDock() {
-  const { nowMs, entries, cancelAutoJoin } = useAutoJoinContext();
-  const list = Object.values(entries);
+  const { nowMs, entries, liveSessions, cancelAutoJoin } = useAutoJoinContext();
+  const { showError } = useToast();
+  const [joiningLiveKey, setJoiningLiveKey] = useState<string | null>(null);
 
-  const [renderedList, setRenderedList] = useState<AutoJoinEntry[]>(list);
+  const entryList = Object.values(entries);
+  const totalCount = entryList.length + liveSessions.length;
+
+  const [renderedEntries, setRenderedEntries] = useState<AutoJoinEntry[]>(entryList);
+  const [renderedLive, setRenderedLive] = useState<ClassSession[]>(liveSessions);
   const [isExiting, setIsExiting] = useState(false);
 
   useEffect(() => {
-    if (list.length > 0) {
+    if (totalCount > 0) {
       setIsExiting(false);
-      setRenderedList(list);
+      setRenderedEntries(entryList);
+      setRenderedLive(liveSessions);
       return;
     }
 
-    if (renderedList.length > 0) {
+    if (renderedEntries.length > 0 || renderedLive.length > 0) {
       setIsExiting(true);
       const timer = window.setTimeout(() => {
-        setRenderedList([]);
+        setRenderedEntries([]);
+        setRenderedLive([]);
         setIsExiting(false);
       }, EXIT_MS);
       return () => window.clearTimeout(timer);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries]);
+  }, [entries, liveSessions]);
 
-  if (renderedList.length === 0) return null;
+  const handleJoinLive = async (session: ClassSession) => {
+    const key = makeSessionKey(session.courseId, session.sessionId);
+    setJoiningLiveKey(key);
+    try {
+      const url = await joinSession(session.courseId, session.sessionId);
+      const popup = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+        window.location.assign(url);
+      }
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'مشکل در ورود به جلسه');
+    } finally {
+      setJoiningLiveKey(null);
+    }
+  };
+
+  if (renderedEntries.length === 0 && renderedLive.length === 0) return null;
 
   return (
     <aside
-      aria-label="ورود خودکار فعال"
+      aria-label="کلاس‌های فعال و ورود خودکار"
       className={`fixed inset-x-0 bottom-4 z-50 mx-auto max-w-2xl px-4 ${
         isExiting ? 'animate-dock-out' : 'animate-dock-in'
       }`}
     >
       <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_8px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.45)]">
-        {renderedList.map((entry) => {
+        {/* Currently Live Sessions */}
+        {renderedLive.map((session) => {
+          const key = makeSessionKey(session.courseId, session.sessionId);
+          const isJoining = joiningLiveKey === key;
+
+          return (
+            <div
+              key={`live-${key}`}
+              className="flex flex-wrap items-center justify-between gap-3 bg-[var(--live-class-soft)] px-4 py-3 text-[13px]"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--live-class)]" />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="max-w-[240px] truncate font-medium text-[var(--text)] sm:max-w-xs">
+                      <bdi>{session.courseName}</bdi>
+                    </span>
+                    <span className="text-[12px] font-medium text-[var(--live-class)]">
+                      در حال برگزاری
+                    </span>
+                  </div>
+                  <p className="max-w-[280px] truncate text-[12px] text-[var(--text-muted)] sm:max-w-sm">
+                    <bdi>{session.title}</bdi>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void handleJoinLive(session)}
+                disabled={isJoining}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--live-class)] px-3 text-[12px] font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+              >
+                {isJoining ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+                ) : (
+                  <Video className="h-3.5 w-3.5" strokeWidth={1.5} />
+                )}
+                <span>ورود به کلاس</span>
+              </button>
+            </div>
+          );
+        })}
+
+        {/* Scheduled Auto-Join Entries */}
+        {renderedEntries.map((entry) => {
           const isOpened = entry.phase === 'opened';
           const isError = entry.phase === 'error';
           const isBusy = entry.phase === 'joining' || entry.phase === 'retrying';
@@ -89,7 +160,11 @@ export function AutoJoinDock() {
                       )}
                       {entry.phase === 'joining' && <span>در حال دریافت لینک</span>}
                       {entry.phase === 'retrying' && <span>تلاش مجدد برای ورود</span>}
-                      {entry.phase === 'opened' && <span>لینک کلاس باز شد</span>}
+                      {entry.phase === 'opened' && (
+                        <span>
+                          {entry.popupBlocked ? 'در حال انتقال به کلاس' : 'لینک کلاس باز شد'}
+                        </span>
+                      )}
                       {entry.phase === 'error' && <span>{entry.message || 'خطا در ورود'}</span>}
                     </span>
                   </div>

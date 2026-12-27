@@ -12,6 +12,7 @@ export interface AutoJoinEntry {
   phase: AutoJoinPhase;
   attempt: number;
   joinUrl?: string;
+  popupBlocked?: boolean;
   message?: string;
 }
 
@@ -74,7 +75,12 @@ export function useAutoJoin() {
       try {
         const url = await joinSession(entry.courseId, entry.sessionId);
         clearTimer(key);
-        window.open(url, '_blank', 'noopener,noreferrer');
+
+        // Try opening in a new tab first; if the browser blocks the async popup,
+        // navigate the current tab directly (never blocked by popup blockers).
+        const popup = window.open(url, '_blank', 'noopener,noreferrer');
+        const wasBlocked = !popup || popup.closed || typeof popup.closed === 'undefined';
+
         setEntries((prev) => ({
           ...prev,
           [key]: {
@@ -82,9 +88,16 @@ export function useAutoJoin() {
             phase: 'opened',
             attempt: nextAttempt,
             joinUrl: url,
-            message: 'لینک کلاس دریافت شد',
+            popupBlocked: wasBlocked,
+            message: wasBlocked
+              ? 'مرورگر پنجره جدید را مسدود کرد؛ در حال انتقال به کلاس'
+              : 'لینک کلاس باز شد',
           },
         }));
+
+        if (wasBlocked) {
+          window.location.assign(url);
+        }
       } catch (err) {
         const errorText = err instanceof Error ? err.message : 'مشکل در ورود به جلسه';
         const isNotStartedYet =

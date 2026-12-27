@@ -62,8 +62,13 @@ export function DashboardPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
-    useAutoJoinContext();
+  const {
+    nowMs,
+    entries: autoJoinEntries,
+    setLiveSessions,
+    scheduleAutoJoin,
+    cancelAutoJoin,
+  } = useAutoJoinContext();
   const { showError } = useToast();
 
   const loadData = useCallback(
@@ -138,6 +143,10 @@ export function DashboardPage({
       cancelled = true;
     };
   }, [onSessionExpired, selectedTermId, statusLoadedForTerm]);
+
+  useEffect(() => {
+    setLiveSessions(sessions);
+  }, [sessions, setLiveSessions]);
 
   const liveSessionByCourseId = useMemo(() => {
     const map = new Map<string, ClassSession>();

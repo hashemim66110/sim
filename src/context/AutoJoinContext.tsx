@@ -1,9 +1,12 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { useAutoJoin, type AutoJoinEntry } from '../hooks/useAutoJoin';
+import type { ClassSession } from '../types/lms';
 
 interface AutoJoinContextValue {
   nowMs: number;
   entries: Record<string, AutoJoinEntry>;
+  liveSessions: ClassSession[];
+  setLiveSessions: (sessions: ClassSession[]) => void;
   scheduleAutoJoin: (
     courseId: string,
     sessionId: string,
@@ -16,8 +19,24 @@ interface AutoJoinContextValue {
 const AutoJoinContext = createContext<AutoJoinContextValue | null>(null);
 
 export function AutoJoinProvider({ children }: { children: ReactNode }) {
-  const value = useAutoJoin();
-  return <AutoJoinContext.Provider value={value}>{children}</AutoJoinContext.Provider>;
+  const autoJoin = useAutoJoin();
+  const [liveSessions, setLiveSessionsState] = useState<ClassSession[]>([]);
+
+  const setLiveSessions = useCallback((sessions: ClassSession[]) => {
+    setLiveSessionsState(sessions.filter((s) => s.status === 'live'));
+  }, []);
+
+  return (
+    <AutoJoinContext.Provider
+      value={{
+        ...autoJoin,
+        liveSessions,
+        setLiveSessions,
+      }}
+    >
+      {children}
+    </AutoJoinContext.Provider>
+  );
 }
 
 export function useAutoJoinContext(): AutoJoinContextValue {

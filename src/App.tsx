@@ -10,6 +10,13 @@ import { ToastProvider } from './context/ToastContext';
 import { AuthError, getCourses, loginToLms, logoutFromLms } from './services/lmsApi';
 import type { Course, CoursesResponse } from './types/lms';
 import { lmsCache } from './utils/lmsCache';
+import {
+  clearSavedAccount,
+  getSavedAccountMeta,
+  loadSavedAccountCredentials,
+  saveAccountCredentials,
+  type SavedAccountMeta,
+} from './utils/secureAccountStorage';
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => void;
@@ -32,6 +39,9 @@ export default function App() {
   );
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [sessionData, setSessionData] = useState<CoursesResponse | null>(null);
+  const [savedAccount, setSavedAccount] = useState<SavedAccountMeta | null>(() =>
+    getSavedAccountMeta()
+  );
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [selectedTermId, setSelectedTermId] = useState<string | null>(null);
   const [dashboardTab, setDashboardTab] = useState<'courses' | 'sessions'>(() => {
@@ -110,10 +120,38 @@ export default function App() {
     await loginToLms(username, password);
     const data = await getCourses();
     lmsCache.setCourses(data.selectedTermId, data);
+
+    try {
+      await saveAccountCredentials({
+        username,
+        password,
+        profileName: data.studentName,
+      });
+      setSavedAccount({
+        username: username.trim(),
+        profileName: data.studentName,
+      });
+    } catch {
+      // Saving credentials is best-effort; login still succeeds
+    }
+
     window.history.replaceState({ view: 'dashboard', tab: 'courses' }, '', '/');
     setDashboardTab('courses');
     setSelectedCourse(null);
     setSessionData(data);
+  }, []);
+
+  const handleQuickLogin = useCallback(async () => {
+    const creds = await loadSavedAccountCredentials();
+    if (!creds) {
+      throw new Error('اطلاعات ورود ذخیره‌شده قابل بازیابی نبود؛ لطفاً دوباره وارد شوید');
+    }
+    await handleLogin(creds.username, creds.password);
+  }, [handleLogin]);
+
+  const handleClearSavedAccount = useCallback(async () => {
+    await clearSavedAccount();
+    setSavedAccount(null);
   }, []);
 
   const handleLogout = useCallback(async () => {
@@ -187,7 +225,14 @@ export default function App() {
 
   if (!sessionData) {
     return (
-      <LoginPage isDark={isDark} onToggleTheme={toggleTheme} onLogin={handleLogin} />
+      <LoginPage
+        isDark={isDark}
+        savedAccount={savedAccount}
+        onToggleTheme={toggleTheme}
+        onLogin={handleLogin}
+        onQuickLogin={handleQuickLogin}
+        onClearSavedAccount={handleClearSavedAccount}
+      />
     );
   }
 

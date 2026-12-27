@@ -10,6 +10,7 @@ import { ProfilePage } from './components/ProfilePage';
 import { AutoJoinProvider } from './context/AutoJoinContext';
 import { ToastProvider } from './context/ToastContext';
 import {
+  DEFAULT_PROVINCE_ID,
   getSelectedProvinceId,
   setSelectedProvinceId,
 } from './config/provinces';
@@ -185,8 +186,8 @@ export default function App() {
     if (!creds) {
       throw new Error('اطلاعات ورود ذخیره‌شده قابل بازیابی نبود؛ لطفاً دوباره وارد شوید');
     }
-    await handleLogin(creds.username, creds.password, creds.provinceId ?? provinceId);
-  }, [handleLogin, provinceId]);
+    await handleLogin(creds.username, creds.password, creds.provinceId ?? DEFAULT_PROVINCE_ID);
+  }, [handleLogin]);
 
   const handleClearSavedAccount = useCallback(async () => {
     await clearSavedAccount();
@@ -255,12 +256,12 @@ export default function App() {
         username: savedAccount.username,
         password: newPassword,
         profileName: savedAccount.profileName,
-        provinceId: savedAccount.provinceId ?? provinceId,
+        provinceId: savedAccount.provinceId ?? DEFAULT_PROVINCE_ID,
       });
     } catch {
       // Best-effort sync with Quick Login storage
     }
-  }, [savedAccount, provinceId]);
+  }, [savedAccount]);
 
   const handleSelectCourse = useCallback((course: Course, termId?: string) => {
     const params = new URLSearchParams(window.location.search);

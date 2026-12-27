@@ -13,7 +13,8 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { useAutoJoin, makeSessionKey } from '../hooks/useAutoJoin';
+import { useAutoJoinContext } from '../context/AutoJoinContext';
+import { makeSessionKey } from '../hooks/useAutoJoin';
 import {
   AuthError,
   getCourseChats,
@@ -72,7 +73,8 @@ export function CourseDetailPage({
 
   const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } = useAutoJoin();
+  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
+    useAutoJoinContext();
 
   const [chats, setChats] = useState<CourseChatMessage[]>([]);
   const [chatLoaded, setChatLoaded] = useState(false);

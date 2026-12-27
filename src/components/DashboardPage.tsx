@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, Loader2, Search } from 'lucide-react';
-import { makeSessionKey, useAutoJoin } from '../hooks/useAutoJoin';
+import { useAutoJoinContext } from '../context/AutoJoinContext';
+import { makeSessionKey } from '../hooks/useAutoJoin';
 import { AuthError, getCourses, getQuizzes, getSessions } from '../services/lmsApi';
 import type { ClassSession, Course, CourseQuiz, Term } from '../types/lms';
 import { formatFaNumber } from '../utils/format';
@@ -47,7 +48,8 @@ export function DashboardPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } = useAutoJoin();
+  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
+    useAutoJoinContext();
 
   const loadData = useCallback(
     async (tab: ActiveTab, termId: string, force = false) => {

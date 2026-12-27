@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Clock, ExternalLink, Loader2, Video, X } from 'lucide-react';
-import { makeSessionKey, useAutoJoin } from '../hooks/useAutoJoin';
+import { useAutoJoinContext } from '../context/AutoJoinContext';
+import { makeSessionKey } from '../hooks/useAutoJoin';
 import { joinSession } from '../services/lmsApi';
 import type { ClassSession, SessionStatus } from '../types/lms';
 import {
@@ -30,7 +31,8 @@ const STATUS_TEXT: Record<SessionStatus, string> = {
 
 export function SessionList({ sessions, onJoinError }: SessionListProps) {
   const [joiningKey, setJoiningKey] = useState<string | null>(null);
-  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } = useAutoJoin();
+  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
+    useAutoJoinContext();
 
   const sortedSessions = useMemo(() => {
     return [...sessions].sort((a, b) => {

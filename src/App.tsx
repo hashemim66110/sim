@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Loader2 } from 'lucide-react';
+import { AutoJoinDock } from './components/AutoJoinDock';
 import { CourseDetailPage } from './components/CourseDetailPage';
 import { DashboardPage } from './components/DashboardPage';
 import { LoginPage } from './components/LoginPage';
+import { AutoJoinProvider } from './context/AutoJoinContext';
 import { AuthError, getCourses, loginToLms, logoutFromLms } from './services/lmsApi';
 import type { Course, CoursesResponse } from './types/lms';
 
@@ -105,31 +107,32 @@ export default function App() {
     );
   }
 
-  if (selectedCourse) {
-    return (
-      <CourseDetailPage
-        course={selectedCourse}
-        studentName={sessionData.studentName}
-        isDark={isDark}
-        onToggleTheme={toggleTheme}
-        onBack={handleBackToDashboard}
-        onLogout={handleLogout}
-        onSessionExpired={handleSessionExpired}
-      />
-    );
-  }
-
   return (
-    <DashboardPage
-      initialStudentName={sessionData.studentName}
-      initialTerms={sessionData.terms}
-      initialTermId={sessionData.selectedTermId}
-      initialCourses={sessionData.courses}
-      isDark={isDark}
-      onToggleTheme={toggleTheme}
-      onSelectCourse={handleSelectCourse}
-      onLogout={handleLogout}
-      onSessionExpired={handleSessionExpired}
-    />
+    <AutoJoinProvider>
+      {selectedCourse ? (
+        <CourseDetailPage
+          course={selectedCourse}
+          studentName={sessionData.studentName}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onBack={handleBackToDashboard}
+          onLogout={handleLogout}
+          onSessionExpired={handleSessionExpired}
+        />
+      ) : (
+        <DashboardPage
+          initialStudentName={sessionData.studentName}
+          initialTerms={sessionData.terms}
+          initialTermId={sessionData.selectedTermId}
+          initialCourses={sessionData.courses}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onSelectCourse={handleSelectCourse}
+          onLogout={handleLogout}
+          onSessionExpired={handleSessionExpired}
+        />
+      )}
+      <AutoJoinDock />
+    </AutoJoinProvider>
   );
 }

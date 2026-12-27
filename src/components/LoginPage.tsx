@@ -198,7 +198,7 @@ export function LoginPage({
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="05121055705000"
                 disabled={isLoading}
-                className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--raised)] px-3 text-end font-mono text-[14px] text-[var(--text)] tabular-nums outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] disabled:opacity-60"
+                className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--raised)] px-3 text-left font-mono text-[14px] text-[var(--text)] tabular-nums outline-none transition-colors placeholder:text-left placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] disabled:opacity-60"
               />
             </div>
 
@@ -218,15 +218,15 @@ export function LoginPage({
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="رمز عبور"
+                  placeholder="••••••••"
                   disabled={isLoading}
-                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--raised)] ps-10 pe-3 text-end text-[14px] text-[var(--text)] outline-none transition-colors placeholder:text-start placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] disabled:opacity-60"
+                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--raised)] pl-3 pr-10 text-left font-mono text-[14px] text-[var(--text)] outline-none transition-colors placeholder:text-left placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] disabled:opacity-60"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
-                  className="absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" strokeWidth={1.5} />

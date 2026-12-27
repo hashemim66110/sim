@@ -187,6 +187,7 @@ export function SessionList({ sessions, onJoinError }: SessionListProps) {
                   <td className="px-4 py-3 whitespace-nowrap text-end">
                     {session.courseId &&
                       session.sessionId &&
+                      session.status !== 'ended' &&
                       (autoJoin &&
                       (autoJoin.phase === 'waiting' ||
                         autoJoin.phase === 'retrying' ||

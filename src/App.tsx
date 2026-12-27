@@ -6,6 +6,7 @@ import { CourseDetailPage } from './components/CourseDetailPage';
 import { DashboardPage } from './components/DashboardPage';
 import { LoginPage } from './components/LoginPage';
 import { AutoJoinProvider } from './context/AutoJoinContext';
+import { ToastProvider } from './context/ToastContext';
 import { AuthError, getCourses, loginToLms, logoutFromLms } from './services/lmsApi';
 import type { Course, CoursesResponse } from './types/lms';
 import { lmsCache } from './utils/lmsCache';
@@ -191,34 +192,36 @@ export default function App() {
   }
 
   return (
-    <AutoJoinProvider>
-      {selectedCourse ? (
-        <CourseDetailPage
-          course={selectedCourse}
-          termId={selectedTermId ?? sessionData.selectedTermId}
-          studentName={sessionData.studentName}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
-          onBack={handleBackToDashboard}
-          onLogout={handleLogout}
-          onSessionExpired={handleSessionExpired}
-        />
-      ) : (
-        <DashboardPage
-          initialStudentName={sessionData.studentName}
-          initialTerms={sessionData.terms}
-          initialTermId={sessionData.selectedTermId}
-          initialCourses={sessionData.courses}
-          activeTab={dashboardTab}
-          onTabChange={handleTabChange}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
-          onSelectCourse={handleSelectCourse}
-          onLogout={handleLogout}
-          onSessionExpired={handleSessionExpired}
-        />
-      )}
-      <AutoJoinDock />
-    </AutoJoinProvider>
+    <ToastProvider>
+      <AutoJoinProvider>
+        {selectedCourse ? (
+          <CourseDetailPage
+            course={selectedCourse}
+            termId={selectedTermId ?? sessionData.selectedTermId}
+            studentName={sessionData.studentName}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onBack={handleBackToDashboard}
+            onLogout={handleLogout}
+            onSessionExpired={handleSessionExpired}
+          />
+        ) : (
+          <DashboardPage
+            initialStudentName={sessionData.studentName}
+            initialTerms={sessionData.terms}
+            initialTermId={sessionData.selectedTermId}
+            initialCourses={sessionData.courses}
+            activeTab={dashboardTab}
+            onTabChange={handleTabChange}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onSelectCourse={handleSelectCourse}
+            onLogout={handleLogout}
+            onSessionExpired={handleSessionExpired}
+          />
+        )}
+        <AutoJoinDock />
+      </AutoJoinProvider>
+    </ToastProvider>
   );
 }

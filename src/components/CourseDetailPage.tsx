@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAutoJoinContext } from '../context/AutoJoinContext';
+import { useToast } from '../context/ToastContext';
 import { makeSessionKey } from '../hooks/useAutoJoin';
 import {
   AuthError,
@@ -131,9 +132,9 @@ export function CourseDetailPage({
   const [activeTab, setActiveTab] = useState<DetailTab>('all');
 
   const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
     useAutoJoinContext();
+  const { showError } = useToast();
 
   const [chats, setChats] = useState<CourseChatMessage[]>(
     () => lmsCache.getCourseChats(course.id) ?? []
@@ -204,8 +205,6 @@ export function CourseDetailPage({
   }, [activeTab, chatLoaded, loadChats]);
 
   const handleJoinSession = async (item: CourseDetailItem) => {
-    setActionError(null);
-
     const isFutureSession =
       item.status === 'upcoming' &&
       typeof item.startsAtMs === 'number' &&
@@ -221,7 +220,7 @@ export function CourseDetailPage({
       const url = await joinSession(course.id, item.id);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'مشکل در ورود به جلسه');
+      showError(err instanceof Error ? err.message : 'مشکل در ورود به جلسه');
     } finally {
       setJoiningSessionId(null);
     }
@@ -431,6 +430,7 @@ export function CourseDetailPage({
 
           <div className="flex shrink-0 items-center gap-2 sm:ms-3">
             {item.type === 'session' &&
+              item.status !== 'ended' &&
               (autoJoin &&
               (autoJoin.phase === 'waiting' ||
                 autoJoin.phase === 'retrying' ||
@@ -648,17 +648,6 @@ export function CourseDetailPage({
             </button>
           ))}
         </nav>
-
-        {/* Action error */}
-        {actionError && (
-          <div
-            role="alert"
-            className="mt-5 flex items-center gap-2 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[13px] text-[var(--danger)]"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-            <span>{actionError}</span>
-          </div>
-        )}
 
         {/* Body */}
         <div className="mt-6">

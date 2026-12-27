@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, Loader2, Search } from 'lucide-react';
 import { useAutoJoinContext } from '../context/AutoJoinContext';
+import { useToast } from '../context/ToastContext';
 import { makeSessionKey } from '../hooks/useAutoJoin';
 import { AuthError, getCourses, getQuizzes, getSessions } from '../services/lmsApi';
 import type { ClassSession, Course, CourseQuiz, Term } from '../types/lms';
@@ -62,6 +63,7 @@ export function DashboardPage({
   const [error, setError] = useState<string | null>(null);
   const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
     useAutoJoinContext();
+  const { showError } = useToast();
 
   const loadData = useCallback(
     async (tab: ActiveTab, termId: string, force = false) => {
@@ -440,7 +442,7 @@ export function DashboardPage({
                         }
                       }}
                       onCancelAutoJoin={cancelAutoJoin}
-                      onJoinError={(msg) => setError(msg)}
+                      onJoinError={showError}
                     />
                   );
                 })}
@@ -449,7 +451,7 @@ export function DashboardPage({
           ) : (
             <SessionList
               sessions={filteredSessions}
-              onJoinError={(msg) => setError(msg)}
+              onJoinError={showError}
             />
           )}
         </div>

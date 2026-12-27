@@ -1,4 +1,4 @@
-name: Build and Push Docker Image to GHCR
+name: Build and Deploy Sim
 
 on:
   push:
@@ -44,3 +44,19 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build-and-push
+    runs-on: [self-hosted, linux, sim]
+    steps:
+      - name: Pull latest image and restart sim container
+        run: |
+          docker pull ghcr.io/${{ github.repository }}:latest
+          docker rm -f sim || true
+          docker run -d \
+            --name sim \
+            --restart unless-stopped \
+            --network proxy-net \
+            -p 8080:80 \
+            ghcr.io/${{ github.repository }}:latest
+          docker image prune -f

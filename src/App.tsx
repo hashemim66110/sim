@@ -5,6 +5,7 @@ import { AutoJoinDock } from './components/AutoJoinDock';
 import { CourseDetailPage } from './components/CourseDetailPage';
 import { DashboardPage } from './components/DashboardPage';
 import { LoginPage } from './components/LoginPage';
+import { ProfilePage } from './components/ProfilePage';
 import { AutoJoinProvider } from './context/AutoJoinContext';
 import { ToastProvider } from './context/ToastContext';
 import { AuthError, getCourses, loginToLms, logoutFromLms } from './services/lmsApi';
@@ -42,6 +43,10 @@ export default function App() {
   const [savedAccount, setSavedAccount] = useState<SavedAccountMeta | null>(() =>
     getSavedAccountMeta()
   );
+  const [isProfileOpen, setIsProfileOpen] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('view') === 'profile';
+  });
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [selectedTermId, setSelectedTermId] = useState<string | null>(() => {
     const params = new URLSearchParams(window.location.search);
@@ -72,7 +77,9 @@ export default function App() {
       setSessionData(data);
 
       const courseId = params.get('course');
-      if (courseId) {
+      const isProfile = params.get('view') === 'profile';
+      setIsProfileOpen(isProfile);
+      if (courseId && !isProfile) {
         const matched = data.courses.find((c) => c.id === courseId);
         if (matched) {
           setSelectedCourse(matched);
@@ -99,12 +106,14 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
+      const isProfile = params.get('view') === 'profile';
       const courseId = params.get('course');
       const tab = params.get('tab') === 'sessions' ? 'sessions' : 'courses';
 
       runWithViewTransition(() => {
+        setIsProfileOpen(isProfile);
         setDashboardTab(tab);
-        if (courseId && sessionData) {
+        if (courseId && !isProfile && sessionData) {
           const allCourses = [
             ...sessionData.courses,
             ...(lmsCache.getCourses(selectedTermId)?.courses ?? []),
@@ -145,6 +154,7 @@ export default function App() {
     setDashboardTab('courses');
     setSelectedTermId(data.selectedTermId);
     setSearchQuery('');
+    setIsProfileOpen(false);
     setSelectedCourse(null);
     setSessionData(data);
   }, []);
@@ -169,6 +179,7 @@ export default function App() {
     setDashboardTab('courses');
     setSelectedTermId(null);
     setSearchQuery('');
+    setIsProfileOpen(false);
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
@@ -179,9 +190,55 @@ export default function App() {
     setDashboardTab('courses');
     setSelectedTermId(null);
     setSearchQuery('');
+    setIsProfileOpen(false);
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
+
+  const handleOpenProfile = useCallback(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('view', 'profile');
+    window.history.pushState({ view: 'profile' }, '', `/?${params.toString()}`);
+
+    runWithViewTransition(() => {
+      setIsProfileOpen(true);
+    });
+  }, []);
+
+  const handleCloseProfile = useCallback(() => {
+    const state = window.history.state as { view?: string } | null;
+    if (state?.view === 'profile') {
+      window.history.back();
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    params.delete('view');
+    const nextUrl = params.toString() ? `/?${params.toString()}` : '/';
+    window.history.replaceState({ view: selectedCourse ? 'course' : 'dashboard' }, '', nextUrl);
+
+    runWithViewTransition(() => {
+      setIsProfileOpen(false);
+    });
+  }, [selectedCourse]);
+
+  const handleProfileUpdated = useCallback((fullName: string) => {
+    setSessionData((prev) => (prev ? { ...prev, studentName: fullName } : prev));
+    setSavedAccount((prev) => (prev ? { ...prev, profileName: fullName } : prev));
+  }, []);
+
+  const handlePasswordChanged = useCallback(async (newPassword: string) => {
+    if (!savedAccount) return;
+    try {
+      await saveAccountCredentials({
+        username: savedAccount.username,
+        password: newPassword,
+        profileName: savedAccount.profileName,
+      });
+    } catch {
+      // Best-effort sync with Quick Login storage
+    }
+  }, [savedAccount]);
 
   const handleSelectCourse = useCallback((course: Course, termId?: string) => {
     const params = new URLSearchParams(window.location.search);
@@ -266,7 +323,18 @@ export default function App() {
   return (
     <ToastProvider>
       <AutoJoinProvider>
-        {selectedCourse ? (
+        {isProfileOpen ? (
+          <ProfilePage
+            studentName={sessionData.studentName}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onBack={handleCloseProfile}
+            onLogout={handleLogout}
+            onSessionExpired={handleSessionExpired}
+            onProfileUpdated={handleProfileUpdated}
+            onPasswordChanged={handlePasswordChanged}
+          />
+        ) : selectedCourse ? (
           <CourseDetailPage
             course={selectedCourse}
             termId={selectedTermId ?? sessionData.selectedTermId}
@@ -274,6 +342,7 @@ export default function App() {
             isDark={isDark}
             onToggleTheme={toggleTheme}
             onBack={handleBackToDashboard}
+            onOpenProfile={handleOpenProfile}
             onLogout={handleLogout}
             onSessionExpired={handleSessionExpired}
           />
@@ -291,6 +360,7 @@ export default function App() {
             isDark={isDark}
             onToggleTheme={toggleTheme}
             onSelectCourse={handleSelectCourse}
+            onOpenProfile={handleOpenProfile}
             onLogout={handleLogout}
             onSessionExpired={handleSessionExpired}
           />

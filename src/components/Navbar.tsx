@@ -1,4 +1,4 @@
-import { ArrowRight, LogOut, Moon, Sun } from 'lucide-react';
+import { ArrowRight, LogOut, Moon, Sun, User } from 'lucide-react';
 
 interface NavbarProps {
   studentName: string;
@@ -6,6 +6,7 @@ interface NavbarProps {
   onToggleTheme: () => void;
   onLogout: () => void;
   onBack?: () => void;
+  onOpenProfile?: () => void;
 }
 
 export function Navbar({
@@ -14,6 +15,7 @@ export function Navbar({
   onToggleTheme,
   onLogout,
   onBack,
+  onOpenProfile,
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-sm">
@@ -48,6 +50,19 @@ export function Navbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {onOpenProfile && (
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              title="پروفایل و رمز عبور"
+              aria-label="پروفایل و رمز عبور"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
+            >
+              <User className="h-4 w-4" strokeWidth={1.5} />
+              <span className="hidden sm:inline">پروفایل</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleTheme}

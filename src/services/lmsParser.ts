@@ -10,6 +10,7 @@ import type {
   QuizzesResponse,
   SessionStatus,
   SessionsResponse,
+  StudentProfile,
   Term,
 } from '../types/lms';
 import { parseSamyadDateToMs } from '../utils/jalaliTime';
@@ -354,4 +355,54 @@ export function parseChatHtmlSnippet(snippet: string, index: number): CourseChat
     fileName,
     isMine,
   };
+}
+
+export function parseProfileHtml(html: string): StudentProfile {
+  const doc = parseDocument(html);
+  const getVal = (name: string): string =>
+    (doc.querySelector(`input[name="${name}"]`) as HTMLInputElement | null)?.value?.trim() ?? '';
+
+  let avatarUrl: string | undefined;
+  const img = doc.querySelector('img[src*="avatars"]') as HTMLImageElement | null;
+  const rawSrc = img?.getAttribute('src')?.trim();
+  if (rawSrc && !rawSrc.endsWith('/default')) {
+    if (rawSrc.startsWith('../')) {
+      avatarUrl = `/lms/${rawSrc.replace(/^\.\.\//, '')}`;
+    } else if (rawSrc.startsWith('/')) {
+      avatarUrl = `/lms${rawSrc}`;
+    } else {
+      avatarUrl = rawSrc;
+    }
+  }
+
+  return {
+    firstName: getVal('first_name'),
+    lastName: getVal('last_name'),
+    nationCode: getVal('nation_code'),
+    mobile: getVal('mobile'),
+    email: getVal('email'),
+    fatherName: getVal('father_name'),
+    issuedFrom: getVal('issued_from'),
+    avatarUrl,
+  };
+}
+
+export function extractFormFeedback(html: string): {
+  type: 'success' | 'error' | null;
+  message: string | null;
+} {
+  const doc = parseDocument(html);
+  const successEl = doc.querySelector('.alert-success, .text-success');
+  if (successEl) {
+    const text = normalizeText(successEl.textContent);
+    if (text) return { type: 'success', message: text };
+  }
+
+  const errorEl = doc.querySelector('.alert-danger, .alert-warning, .text-danger, .error');
+  if (errorEl) {
+    const text = normalizeText(errorEl.textContent);
+    if (text) return { type: 'error', message: text };
+  }
+
+  return { type: null, message: null };
 }

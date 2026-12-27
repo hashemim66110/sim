@@ -52,6 +52,7 @@ interface CourseDetailPageProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onBack: () => void;
+  onOpenProfile: () => void;
   onLogout: () => void;
   onSessionExpired: () => void;
 }
@@ -120,6 +121,7 @@ export function CourseDetailPage({
   isDark,
   onToggleTheme,
   onBack,
+  onOpenProfile,
   onLogout,
   onSessionExpired,
 }: CourseDetailPageProps) {
@@ -565,6 +567,7 @@ export function CourseDetailPage({
         onToggleTheme={onToggleTheme}
         onLogout={onLogout}
         onBack={onBack}
+        onOpenProfile={onOpenProfile}
       />
 
       <PullToRefresh

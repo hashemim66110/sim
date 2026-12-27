@@ -4,14 +4,17 @@ import type {
   CoursesResponse,
   QuizzesResponse,
   SessionsResponse,
+  StudentProfile,
 } from '../types/lms';
 import {
+  extractFormFeedback,
   extractLoginError,
   isLoginPage,
   isStudentPanelPage,
   parseChatHtmlSnippet,
   parseCourseDetailHtml,
   parseCoursesHtml,
+  parseProfileHtml,
   parseQuizzesHtml,
   parseSessionsHtml,
 } from './lmsParser';
@@ -209,4 +212,81 @@ export async function postCourseChat(
   if (data.result !== 'success') {
     throw new Error(data.error || 'خطا در ارسال پیام.');
   }
+}
+
+export async function getStudentProfile(): Promise<StudentProfile> {
+  const { html, url } = await fetchLmsHtml('/student/edit-profile');
+  if (!url.includes('/student/') || isLoginPage(html) || !html.includes('first_name')) {
+    throw new AuthError();
+  }
+  return parseProfileHtml(html);
+}
+
+export async function updateStudentProfile(
+  profile: Omit<StudentProfile, 'avatarUrl'>,
+  avatarFile?: File
+): Promise<{ profile: StudentProfile; message: string }> {
+  const formData = new FormData();
+  formData.append('first_name', profile.firstName.trim());
+  formData.append('last_name', profile.lastName.trim());
+  formData.append('nation_code', profile.nationCode.trim());
+  formData.append('mobile', profile.mobile.trim());
+  formData.append('email', profile.email.trim());
+  formData.append('father_name', profile.fatherName.trim());
+  formData.append('issued_from', profile.issuedFrom.trim());
+  if (avatarFile) {
+    formData.append('avatar', avatarFile);
+  }
+  formData.append('update_student_profile', 'true');
+
+  const { html, url } = await fetchLmsHtml('/student/edit-profile', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!url.includes('/student/') || isLoginPage(html)) {
+    throw new AuthError();
+  }
+
+  const feedback = extractFormFeedback(html);
+  if (feedback.type === 'error') {
+    throw new Error(feedback.message || 'خطا در بروزرسانی پروفایل');
+  }
+
+  return {
+    profile: parseProfileHtml(html),
+    message: feedback.message || 'اطلاعات پروفایل بروزرسانی شد',
+  };
+}
+
+export async function changeStudentPassword(
+  currentPassword: string,
+  newPassword: string,
+  confirmNewPassword: string
+): Promise<string> {
+  const body = new URLSearchParams({
+    current_password: currentPassword,
+    new_password: newPassword,
+    confirm_new_password: confirmNewPassword,
+    update_student_password: 'true',
+  });
+
+  const { html, url } = await fetchLmsHtml('/student/change-password', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: body.toString(),
+  });
+
+  if (!url.includes('/student/') || isLoginPage(html)) {
+    throw new AuthError();
+  }
+
+  const feedback = extractFormFeedback(html);
+  if (feedback.type === 'error') {
+    throw new Error(feedback.message || 'خطا در تغییر رمز عبور');
+  }
+
+  return feedback.message || 'رمز عبور با موفقیت تغییر کرد';
 }

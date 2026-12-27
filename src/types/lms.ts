@@ -98,3 +98,14 @@ export interface CourseChatMessage {
   fileName?: string;
   isMine: boolean;
 }
+
+export interface StudentProfile {
+  firstName: string;
+  lastName: string;
+  nationCode: string;
+  mobile: string;
+  email: string;
+  fatherName: string;
+  issuedFrom: string;
+  avatarUrl?: string;
+}

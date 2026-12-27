@@ -29,6 +29,7 @@ interface DashboardPageProps {
   isDark: boolean;
   onToggleTheme: () => void;
   onSelectCourse: (course: Course, termId?: string) => void;
+  onOpenProfile: () => void;
   onLogout: () => void;
   onSessionExpired: () => void;
 }
@@ -46,6 +47,7 @@ export function DashboardPage({
   isDark,
   onToggleTheme,
   onSelectCourse,
+  onOpenProfile,
   onLogout,
   onSessionExpired,
 }: DashboardPageProps) {
@@ -314,6 +316,7 @@ export function DashboardPage({
         isDark={isDark}
         onToggleTheme={onToggleTheme}
         onLogout={onLogout}
+        onOpenProfile={onOpenProfile}
       />
 
       <PullToRefresh onRefresh={handleRefresh} isRefreshing={isLoading}>

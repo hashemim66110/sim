@@ -64,11 +64,13 @@ export default function App() {
 
   const restoreSession = useCallback(async () => {
     try {
-      const data = await getCourses();
-      lmsCache.setCourses(data.selectedTermId, data);
+      const params = new URLSearchParams(window.location.search);
+      const urlTermId = params.get('term') ?? undefined;
+      const data = await getCourses(urlTermId);
+      const effectiveTermId = urlTermId ?? data.selectedTermId;
+      lmsCache.setCourses(effectiveTermId, data);
       setSessionData(data);
 
-      const params = new URLSearchParams(window.location.search);
       const courseId = params.get('course');
       if (courseId) {
         const matched = data.courses.find((c) => c.id === courseId);

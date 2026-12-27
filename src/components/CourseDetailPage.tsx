@@ -39,6 +39,7 @@ import {
   isSessionStartingSoon,
 } from '../utils/jalaliTime';
 import { lmsCache } from '../utils/lmsCache';
+import { AnimatedTabs } from './AnimatedTabs';
 import { Navbar } from './Navbar';
 import { PullToRefresh } from './PullToRefresh';
 
@@ -131,6 +132,7 @@ export function CourseDetailPage({
   const [isRevalidating, setIsRevalidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>('all');
+  const [tabDirection, setTabDirection] = useState<'next' | 'prev'>('next');
 
   const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null);
   const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } =
@@ -629,34 +631,25 @@ export function CourseDetailPage({
           </div>
         </section>
 
-        {/* Underline tabs */}
-        <nav
-          aria-label="بخش‌های درس"
-          className="mt-6 flex gap-6 overflow-x-auto border-b border-[var(--border)]"
-        >
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative -mb-px flex shrink-0 items-center gap-1.5 pb-3 text-[14px] font-medium transition-colors ${
-                activeTab === tab.id
-                  ? 'border-b-2 border-[var(--text)] text-[var(--text)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-              }`}
-            >
-              <span>{tab.label}</span>
-              {typeof tab.count === 'number' && (
-                <span className="text-[12px] text-[var(--text-muted)] tabular-nums">
-                  {formatFaNumber(tab.count)}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
+        {/* Animated underline tabs with horizontal fade-scroll */}
+        <AnimatedTabs
+          ariaLabel="بخش‌های درس"
+          className="mt-6"
+          activeId={activeTab}
+          onChange={(nextTab) => {
+            const oldIndex = tabs.findIndex((t) => t.id === activeTab);
+            const newIndex = tabs.findIndex((t) => t.id === nextTab);
+            setTabDirection(newIndex >= oldIndex ? 'next' : 'prev');
+            setActiveTab(nextTab);
+          }}
+          tabs={tabs}
+        />
 
         {/* Body */}
-        <div key={activeTab} className="animate-enter mt-6">
+        <div
+          key={activeTab}
+          className={`mt-6 ${tabDirection === 'next' ? 'animate-tab-next' : 'animate-tab-prev'}`}
+        >
           {activeTab === 'chat' ? (
             <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
               <div className="max-h-[420px] min-h-[220px] space-y-3 overflow-y-auto p-5">

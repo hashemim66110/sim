@@ -8,6 +8,7 @@ import type { ClassSession, Course, CourseQuiz, Term } from '../types/lms';
 import { formatFaNumber } from '../utils/format';
 import { isSessionStartingSoon } from '../utils/jalaliTime';
 import { lmsCache } from '../utils/lmsCache';
+import { AnimatedTabs } from './AnimatedTabs';
 import { CourseCard } from './CourseCard';
 import { Navbar } from './Navbar';
 import { PullToRefresh } from './PullToRefresh';
@@ -351,38 +352,24 @@ export function DashboardPage({
           </div>
         </div>
 
-        {/* Underline tabs */}
-        <nav
-          aria-label="نمایش"
-          className="mt-6 flex gap-6 border-b border-[var(--border)]"
-        >
-          <button
-            type="button"
-            onClick={() => {
+        {/* Animated underline tabs */}
+        <AnimatedTabs
+          ariaLabel="نمایش"
+          className="mt-6"
+          activeId={activeTab}
+          onChange={(tab) => {
+            if (tab === 'courses') {
               onTabChange('courses');
               void loadData('courses', selectedTermId, false);
-            }}
-            className={`relative -mb-px pb-3 text-[14px] font-medium transition-colors ${
-              activeTab === 'courses'
-                ? 'border-b-2 border-[var(--text)] text-[var(--text)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-            }`}
-          >
-            دروس من
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onTabChange('sessions')}
-            className={`relative -mb-px pb-3 text-[14px] font-medium transition-colors ${
-              activeTab === 'sessions'
-                ? 'border-b-2 border-[var(--text)] text-[var(--text)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
-            }`}
-          >
-            برنامه کلاسی
-          </button>
-        </nav>
+            } else {
+              onTabChange('sessions');
+            }
+          }}
+          tabs={[
+            { id: 'courses', label: 'دروس من' },
+            { id: 'sessions', label: 'برنامه کلاسی' },
+          ]}
+        />
 
         {/* Error banner */}
         {error && (
@@ -396,7 +383,10 @@ export function DashboardPage({
         )}
 
         {/* Content */}
-        <div key={activeTab} className="animate-enter mt-6">
+        <div
+          key={activeTab}
+          className={`mt-6 ${activeTab === 'sessions' ? 'animate-tab-next' : 'animate-tab-prev'}`}
+        >
           {isLoading ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] py-20">
               <Loader2

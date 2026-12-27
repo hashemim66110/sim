@@ -178,3 +178,42 @@
 .animate-dock-out {
   animation: dock-out 300ms var(--ease-ui) both;
 }
+
+@keyframes tab-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tab-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-tab-next {
+  animation: tab-slide-next 300ms var(--ease-ui) both;
+}
+
+.animate-tab-prev {
+  animation: tab-slide-prev 300ms var(--ease-ui) both;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

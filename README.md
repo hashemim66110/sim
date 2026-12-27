@@ -104,23 +104,6 @@ docker run -d --name sim -p 8080:80 --restart unless-stopped ghcr.io/hashemim661
 
 ---
 
-## نحوه تغییر یا افزودن استان و لینک سامانه سمیاد
-
-**سیم** به‌صورت پیش‌فرض تمامی **۳۱ استان کشور** را مطابق فهرست `samyad.tvu.ac.ir` (سرورهای `lms11` تا `lms25`) پشتیبانی می‌کند و کاربر می‌تواند هنگام ورود، استان خود را مستقیماً از منوی کشویی بالای فیلد نام کاربری انتخاب کند.
-
-در صورت نیاز به تغییر نگاشت استان‌ها یا افزودن سرور جدید:
-
-1. فایل **`src/config/provinces.ts`** را ویرایش کنید (`serverId` هر استان و `DEFAULT_PROVINCE_ID`).
-2. اگر سرور جدیدی خارج از بازه `lms11` تا `lms25` اضافه می‌کنید، آن را به **`vite.config.ts`** (آرایه `LMS_SERVER_IDS`) و **`nginx.conf`** (یک بلوک `location /lms/<serverId>/`) اضافه کنید.
-
-پس از تغییر در `nginx.conf` یا `src/`، ایمیج Docker را مجدداً بسازید:
-
-```bash
-docker compose up -d --build
-```
-
----
-
 ## ساختار پروژه
 
 ```text
@@ -132,6 +115,7 @@ docker compose up -d --build
 │   └── logo.svg            # لوگوی انجمن علمی / Favicon
 ├── src/
 │   ├── components/         # صفحات و کامپوننت‌های رابط کاربری
+│   ├── config/             # فهرست و نگاشت ۳۱ استان کشور (provinces.ts)
 │   ├── context/            # ToastContext و AutoJoinContext
 │   ├── hooks/              # هوک‌های سفارشی (useAutoJoin و ...)
 │   ├── services/           # ارتباط با سمیاد (lmsApi.ts) و DOM parser (lmsParser.ts)

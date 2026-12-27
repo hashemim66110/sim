@@ -23,6 +23,7 @@ interface DashboardPageProps {
   initialCourses: Course[];
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
+  onTermChange: (termId: string) => void;
   isDark: boolean;
   onToggleTheme: () => void;
   onSelectCourse: (course: Course, termId?: string) => void;
@@ -37,6 +38,7 @@ export function DashboardPage({
   initialCourses,
   activeTab,
   onTabChange,
+  onTermChange,
   isDark,
   onToggleTheme,
   onSelectCourse,
@@ -247,6 +249,7 @@ export function DashboardPage({
 
   const handleTermChange = async (termId: string) => {
     setSelectedTermId(termId);
+    onTermChange(termId);
     setStatusLoadedForTerm(null);
     await loadData(activeTab, termId, true);
   };

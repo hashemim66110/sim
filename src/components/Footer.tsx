@@ -10,10 +10,10 @@ export function Footer() {
         >
           <img
             src="/logo.svg"
-            alt="انجمن علمی کامپیوتر"
+            alt="انجمن علمی کامپیوتر دانشکده شهید محمد منتظری"
             className="h-6 w-6 shrink-0 rounded-md object-contain"
           />
-          <span>انجمن علمی کامپیوتر</span>
+          <span>انجمن علمی کامپیوتر دانشکده شهید محمد منتظری</span>
         </a>
 
         <a

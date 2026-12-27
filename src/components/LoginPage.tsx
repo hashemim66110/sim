@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
+  ChevronDown,
   Eye,
   EyeOff,
   Loader2,
@@ -10,20 +11,25 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import { getProvinceById, PROVINCES } from '../config/provinces';
 import type { SavedAccountMeta } from '../utils/secureAccountStorage';
 
 interface LoginPageProps {
   isDark: boolean;
+  provinceId: string;
   savedAccount: SavedAccountMeta | null;
+  onChangeProvince: (provinceId: string) => void;
   onToggleTheme: () => void;
-  onLogin: (username: string, password: string) => Promise<void>;
+  onLogin: (username: string, password: string, provinceId: string) => Promise<void>;
   onQuickLogin: () => Promise<void>;
   onClearSavedAccount: () => Promise<void>;
 }
 
 export function LoginPage({
   isDark,
+  provinceId,
   savedAccount,
+  onChangeProvince,
   onToggleTheme,
   onLogin,
   onQuickLogin,
@@ -48,7 +54,7 @@ export function LoginPage({
     setError(null);
     setIsLoading(true);
     try {
-      await onLogin(username, password);
+      await onLogin(username, password, provinceId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'خطا در برقراری ارتباط با سامانه');
     } finally {
@@ -124,6 +130,8 @@ export function LoginPage({
                   <bdi dir="ltr" className="font-mono tabular-nums">
                     {savedAccount.username}
                   </bdi>
+                  <span className="mx-1.5 opacity-50">·</span>
+                  <span>{getProvinceById(savedAccount.provinceId).name}</span>
                 </p>
               </div>
             </div>
@@ -181,6 +189,38 @@ export function LoginPage({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="province"
+                className="mb-1.5 block text-[13px] font-medium text-[var(--text-secondary)]"
+              >
+                استان
+              </label>
+              <div className="relative">
+                <select
+                  id="province"
+                  name="province"
+                  value={provinceId}
+                  onChange={(e) => {
+                    setError(null);
+                    onChangeProvince(e.target.value);
+                  }}
+                  disabled={isLoading}
+                  className="h-10 w-full appearance-none rounded-lg border border-[var(--border-strong)] bg-[var(--raised)] pe-9 ps-3 text-start text-[14px] text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)] focus:bg-[var(--surface)] disabled:opacity-60"
+                >
+                  {PROVINCES.map((province) => (
+                    <option key={province.id} value={province.id}>
+                      {province.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  strokeWidth={1.5}
+                />
+              </div>
+            </div>
+
             <div>
               <label
                 htmlFor="username"

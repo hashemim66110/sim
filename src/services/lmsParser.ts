@@ -1,3 +1,4 @@
+import { getLmsOrigin } from '../config/provinces';
 import type {
   ClassSession,
   Course,
@@ -244,7 +245,7 @@ function normalizeUrl(rawHref: string | null): string | undefined {
   if (!href || href === '#') return undefined;
   if (href.startsWith('//')) return `https:${href}`;
   if (href.startsWith('http://') || href.startsWith('https://')) return href;
-  return `https://lms14.tvu.ac.ir/student/${href.replace(/^\.\//, '')}`;
+  return `${getLmsOrigin()}/student/${href.replace(/^\.\//, '')}`;
 }
 
 export function parseCourseDetailHtml(courseId: string, html: string): CourseDetail {

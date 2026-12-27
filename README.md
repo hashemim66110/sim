@@ -104,58 +104,14 @@ docker run -d --name sim -p 8080:80 --restart unless-stopped ghcr.io/hashemim661
 
 ---
 
-## نحوه تغییر لینک سامانه سمیاد
+## نحوه تغییر یا افزودن استان و لینک سامانه سمیاد
 
-به‌صورت پیش‌فرض این پروژه برای واحد استانی خراسان رضوی (`https://lms14.tvu.ac.ir`) تنظیم شده است. اگر قصد دارید **سیم** را برای سرور سمیاد دانشکده یا استان دیگری راه‌اندازی کنید، آدرس `lms14.tvu.ac.ir` را در این **۳ فایل** جایگزین کنید:
+**سیم** به‌صورت پیش‌فرض تمامی **۳۱ استان کشور** را مطابق فهرست `samyad.tvu.ac.ir` (سرورهای `lms11` تا `lms25`) پشتیبانی می‌کند و کاربر می‌تواند هنگام ورود، استان خود را مستقیماً از منوی کشویی بالای فیلد نام کاربری انتخاب کند.
 
-### ۱. حالت توسعه (`vite.config.ts`)
+در صورت نیاز به تغییر نگاشت استان‌ها یا افزودن سرور جدید:
 
-می‌توانید بدون تغییر کد، با متغیر محیطی `VITE_LMS_TARGET` اجرا کنید:
-
-```bash
-VITE_LMS_TARGET=https://lmsXX.tvu.ac.ir bun run dev
-```
-
-یا مقدار پیش‌فرض را در خط ۵ فایل `vite.config.ts` ویرایش کنید:
-
-```ts
-const LMS_TARGET = process.env.VITE_LMS_TARGET || 'https://lmsXX.tvu.ac.ir';
-```
-
-### ۲. حالت پروداکشن و Docker (`nginx.conf`)
-
-در بلوک `location /lms/` فایل `nginx.conf` تمامی موارد `lms14.tvu.ac.ir` را با دامنه جدید جایگزین کنید:
-
-```nginx
-location /lms/ {
-    proxy_pass https://lmsXX.tvu.ac.ir/;
-    proxy_ssl_server_name on;
-    proxy_set_header Host lmsXX.tvu.ac.ir;
-    proxy_set_header Referer https://lmsXX.tvu.ac.ir/;
-    proxy_set_header Origin https://lmsXX.tvu.ac.ir;
-    ...
-    proxy_redirect https://lmsXX.tvu.ac.ir/./ /lms/;
-    proxy_redirect https://lmsXX.tvu.ac.ir/ /lms/;
-    proxy_redirect http://lmsXX.tvu.ac.ir/ /lms/;
-
-    proxy_cookie_domain lmsXX.tvu.ac.ir $host;
-    proxy_cookie_path ~*^/.* /;
-}
-```
-
-### ۳. پارسر لینک‌های نسبی (`src/services/lmsParser.ts`)
-
-در تابع ساخت لینک کامل فایل‌ها/محتواها در `src/services/lmsParser.ts` (حدود خط ۲۴۷)، دامنه را به‌روزرسانی کنید:
-
-```ts
-return `https://lmsXX.tvu.ac.ir/student/${href.replace(/^\.\//, '')}`;
-```
-
-برای اطمینان از اینکه هیچ ارجاع قدیمی باقی نمانده است:
-
-```bash
-grep -rn "lms14\|tvu\.ac\.ir" src/ nginx.conf vite.config.ts
-```
+1. فایل **`src/config/provinces.ts`** را ویرایش کنید (`serverId` هر استان و `DEFAULT_PROVINCE_ID`).
+2. اگر سرور جدیدی خارج از بازه `lms11` تا `lms25` اضافه می‌کنید، آن را به **`vite.config.ts`** (آرایه `LMS_SERVER_IDS`) و **`nginx.conf`** (یک بلوک `location /lms/<serverId>/`) اضافه کنید.
 
 پس از تغییر در `nginx.conf` یا `src/`، ایمیج Docker را مجدداً بسازید:
 

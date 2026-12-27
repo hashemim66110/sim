@@ -1,3 +1,4 @@
+import { getLmsBasePath } from '../config/provinces';
 import type {
   CourseChatMessage,
   CourseDetail,
@@ -19,7 +20,9 @@ import {
   parseSessionsHtml,
 } from './lmsParser';
 
-const LMS_BASE = '/lms';
+function lmsBase(): string {
+  return getLmsBasePath();
+}
 
 export class AuthError extends Error {
   constructor(message = 'نشست کاربری منقضی شده است.') {
@@ -32,7 +35,7 @@ async function fetchLmsHtml(
   path: string,
   init?: RequestInit
 ): Promise<{ html: string; url: string }> {
-  const response = await fetch(`${LMS_BASE}${path}`, {
+  const response = await fetch(`${lmsBase()}${path}`, {
     credentials: 'include',
     ...init,
   });
@@ -80,7 +83,7 @@ export async function loginToLms(username: string, password: string): Promise<vo
 
 export async function logoutFromLms(): Promise<void> {
   try {
-    await fetch(`${LMS_BASE}/student/logout`, {
+    await fetch(`${lmsBase()}/student/logout`, {
       method: 'GET',
       credentials: 'include',
     });
@@ -137,7 +140,7 @@ export async function joinSession(courseId: string, sessionId: string): Promise<
   });
 
   const response = await fetch(
-    `${LMS_BASE}/student/course-${encodeURIComponent(courseId)}-session-${encodeURIComponent(sessionId)}?${params.toString()}`,
+    `${lmsBase()}/student/course-${encodeURIComponent(courseId)}-session-${encodeURIComponent(sessionId)}?${params.toString()}`,
     {
       method: 'GET',
       credentials: 'include',
@@ -164,7 +167,7 @@ export async function joinSession(courseId: string, sessionId: string): Promise<
 export async function getCourseChats(courseId: string): Promise<CourseChatMessage[]> {
   const body = new URLSearchParams({ course_id: courseId });
   const response = await fetch(
-    `${LMS_BASE}/student/course-${encodeURIComponent(courseId)}?ajax=true&cmd=get-course-chats`,
+    `${lmsBase()}/student/course-${encodeURIComponent(courseId)}?ajax=true&cmd=get-course-chats`,
     {
       method: 'POST',
       credentials: 'include',
@@ -196,7 +199,7 @@ export async function postCourseChat(
   }
 
   const response = await fetch(
-    `${LMS_BASE}/student/course-${encodeURIComponent(courseId)}?ajax=true&cmd=post-course-chats`,
+    `${lmsBase()}/student/course-${encodeURIComponent(courseId)}?ajax=true&cmd=post-course-chats`,
     {
       method: 'POST',
       credentials: 'include',

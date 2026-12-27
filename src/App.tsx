@@ -9,6 +9,10 @@ import { LoginPage } from './components/LoginPage';
 import { ProfilePage } from './components/ProfilePage';
 import { AutoJoinProvider } from './context/AutoJoinContext';
 import { ToastProvider } from './context/ToastContext';
+import {
+  getSelectedProvinceId,
+  setSelectedProvinceId,
+} from './config/provinces';
 import { AuthError, getCourses, loginToLms, logoutFromLms } from './services/lmsApi';
 import type { Course, CoursesResponse } from './types/lms';
 import { lmsCache } from './utils/lmsCache';
@@ -41,6 +45,9 @@ export default function App() {
   );
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [sessionData, setSessionData] = useState<CoursesResponse | null>(null);
+  const [provinceId, setProvinceIdState] = useState<string>(() =>
+    getSelectedProvinceId()
+  );
   const [savedAccount, setSavedAccount] = useState<SavedAccountMeta | null>(() =>
     getSavedAccountMeta()
   );
@@ -131,42 +138,55 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [selectedTermId, sessionData]);
 
-  const handleLogin = useCallback(async (username: string, password: string) => {
-    lmsCache.clear();
-    await loginToLms(username, password);
-    const data = await getCourses();
-    lmsCache.setCourses(data.selectedTermId, data);
-
-    try {
-      await saveAccountCredentials({
-        username,
-        password,
-        profileName: data.studentName,
-      });
-      setSavedAccount({
-        username: username.trim(),
-        profileName: data.studentName,
-      });
-    } catch {
-      // Saving credentials is best-effort; login still succeeds
-    }
-
-    window.history.replaceState({ view: 'dashboard', tab: 'courses' }, '', '/');
-    setDashboardTab('courses');
-    setSelectedTermId(data.selectedTermId);
-    setSearchQuery('');
-    setIsProfileOpen(false);
-    setSelectedCourse(null);
-    setSessionData(data);
+  const handleChangeProvince = useCallback((nextProvinceId: string) => {
+    setSelectedProvinceId(nextProvinceId);
+    setProvinceIdState(nextProvinceId);
   }, []);
+
+  const handleLogin = useCallback(
+    async (username: string, password: string, targetProvinceId?: string) => {
+      const effectiveProvinceId = targetProvinceId ?? provinceId;
+      setSelectedProvinceId(effectiveProvinceId);
+      setProvinceIdState(effectiveProvinceId);
+      lmsCache.clear();
+      await loginToLms(username, password);
+      const data = await getCourses();
+      lmsCache.setCourses(data.selectedTermId, data);
+
+      try {
+        await saveAccountCredentials({
+          username,
+          password,
+          profileName: data.studentName,
+          provinceId: effectiveProvinceId,
+        });
+        setSavedAccount({
+          username: username.trim(),
+          profileName: data.studentName,
+          provinceId: effectiveProvinceId,
+        });
+      } catch {
+        // Saving credentials is best-effort; login still succeeds
+      }
+
+      window.history.replaceState({ view: 'dashboard', tab: 'courses' }, '', '/');
+      setDashboardTab('courses');
+      setSelectedTermId(data.selectedTermId);
+      setSearchQuery('');
+      setIsProfileOpen(false);
+      setSelectedCourse(null);
+      setSessionData(data);
+    },
+    [provinceId]
+  );
 
   const handleQuickLogin = useCallback(async () => {
     const creds = await loadSavedAccountCredentials();
     if (!creds) {
       throw new Error('اطلاعات ورود ذخیره‌شده قابل بازیابی نبود؛ لطفاً دوباره وارد شوید');
     }
-    await handleLogin(creds.username, creds.password);
-  }, [handleLogin]);
+    await handleLogin(creds.username, creds.password, creds.provinceId ?? provinceId);
+  }, [handleLogin, provinceId]);
 
   const handleClearSavedAccount = useCallback(async () => {
     await clearSavedAccount();
@@ -235,11 +255,12 @@ export default function App() {
         username: savedAccount.username,
         password: newPassword,
         profileName: savedAccount.profileName,
+        provinceId: savedAccount.provinceId ?? provinceId,
       });
     } catch {
       // Best-effort sync with Quick Login storage
     }
-  }, [savedAccount]);
+  }, [savedAccount, provinceId]);
 
   const handleSelectCourse = useCallback((course: Course, termId?: string) => {
     const params = new URLSearchParams(window.location.search);
@@ -312,7 +333,9 @@ export default function App() {
     return (
       <LoginPage
         isDark={isDark}
+        provinceId={provinceId}
         savedAccount={savedAccount}
+        onChangeProvince={handleChangeProvince}
         onToggleTheme={toggleTheme}
         onLogin={handleLogin}
         onQuickLogin={handleQuickLogin}

@@ -8,11 +8,13 @@ export interface SavedAccountCredentials {
   username: string;
   password: string;
   profileName: string;
+  provinceId?: string;
 }
 
 export interface SavedAccountMeta {
   username: string;
   profileName: string;
+  provinceId?: string;
 }
 
 interface EncryptedPayload {
@@ -20,6 +22,7 @@ interface EncryptedPayload {
   ciphertext: string;
   username: string;
   profileName: string;
+  provinceId?: string;
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -113,6 +116,7 @@ export function getSavedAccountMeta(): SavedAccountMeta | null {
   return {
     username: payload.username,
     profileName: payload.profileName,
+    provinceId: payload.provinceId,
   };
 }
 
@@ -136,6 +140,7 @@ export async function saveAccountCredentials(
     ciphertext: bytesToBase64(new Uint8Array(ciphertextBuffer)),
     username: credentials.username.trim(),
     profileName: credentials.profileName.trim() || 'دانشجو',
+    provinceId: credentials.provinceId,
   };
 
   localStorage.setItem(PAYLOAD_STORAGE_KEY, JSON.stringify(payload));
@@ -161,6 +166,7 @@ export async function loadSavedAccountCredentials(): Promise<SavedAccountCredent
       username: payload.username,
       password: new TextDecoder().decode(decrypted),
       profileName: payload.profileName,
+      provinceId: payload.provinceId,
     };
   } catch {
     return null;

@@ -60,12 +60,14 @@
   html {
     font-family: var(--font-sans);
     letter-spacing: 0;
+    overscroll-behavior-y: none;
   }
 
   body {
     background-color: var(--bg);
     color: var(--text);
     line-height: 1.65;
+    overscroll-behavior-y: none;
   }
 
   h1,

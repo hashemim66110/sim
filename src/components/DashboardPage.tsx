@@ -8,6 +8,7 @@ import { formatFaNumber } from '../utils/format';
 import { isSessionStartingSoon } from '../utils/jalaliTime';
 import { CourseCard } from './CourseCard';
 import { Navbar } from './Navbar';
+import { PullToRefresh } from './PullToRefresh';
 import { SessionList } from './SessionList';
 
 type ActiveTab = 'courses' | 'sessions';
@@ -240,12 +241,11 @@ export function DashboardPage({
       <Navbar
         studentName={studentName}
         isDark={isDark}
-        isRefreshing={isLoading}
         onToggleTheme={onToggleTheme}
-        onRefresh={handleRefresh}
         onLogout={onLogout}
       />
 
+      <PullToRefresh onRefresh={handleRefresh} isRefreshing={isLoading}>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {/* Page header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -429,6 +429,7 @@ export function DashboardPage({
           )}
         </div>
       </main>
+      </PullToRefresh>
     </div>
   );
 }

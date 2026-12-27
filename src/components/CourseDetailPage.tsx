@@ -37,6 +37,7 @@ import {
   isSessionStartingSoon,
 } from '../utils/jalaliTime';
 import { Navbar } from './Navbar';
+import { PullToRefresh } from './PullToRefresh';
 
 type DetailTab = 'all' | CourseItemType | 'chat';
 
@@ -478,13 +479,15 @@ export function CourseDetailPage({
       <Navbar
         studentName={studentName}
         isDark={isDark}
-        isRefreshing={isLoading || isLoadingChats}
         onToggleTheme={onToggleTheme}
-        onRefresh={() => void (activeTab === 'chat' ? loadChats() : loadDetail())}
         onLogout={onLogout}
         onBack={onBack}
       />
 
+      <PullToRefresh
+        onRefresh={() => (activeTab === 'chat' ? loadChats() : loadDetail())}
+        isRefreshing={isLoading || isLoadingChats}
+      >
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {/* Wide Hero Header sharing viewTransitionName with CourseCard */}
         <section
@@ -699,6 +702,7 @@ export function CourseDetailPage({
           )}
         </div>
       </main>
+      </PullToRefresh>
     </div>
   );
 }

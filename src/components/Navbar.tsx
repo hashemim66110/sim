@@ -1,11 +1,9 @@
-import { ArrowRight, LogOut, Moon, RefreshCw, Sun } from 'lucide-react';
+import { ArrowRight, LogOut, Moon, Sun } from 'lucide-react';
 
 interface NavbarProps {
   studentName: string;
   isDark: boolean;
-  isRefreshing: boolean;
   onToggleTheme: () => void;
-  onRefresh: () => void;
   onLogout: () => void;
   onBack?: () => void;
 }
@@ -13,9 +11,7 @@ interface NavbarProps {
 export function Navbar({
   studentName,
   isDark,
-  isRefreshing,
   onToggleTheme,
-  onRefresh,
   onLogout,
   onBack,
 }: NavbarProps) {
@@ -52,20 +48,6 @@ export function Navbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            title="بروزرسانی"
-            aria-label="بروزرسانی"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-transparent text-[var(--text-secondary)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)] disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
-              strokeWidth={1.5}
-            />
-          </button>
-
           <button
             type="button"
             onClick={onToggleTheme}

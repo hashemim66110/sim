@@ -172,7 +172,7 @@ export function ProfilePage({
   const displayedAvatar = avatarPreview || profile.avatarUrl;
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="bg-[var(--bg)]">
       <Navbar
         studentName={studentName}
         isDark={isDark}

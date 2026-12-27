@@ -560,7 +560,7 @@ export function CourseDetailPage({
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="bg-[var(--bg)]">
       <Navbar
         studentName={studentName}
         isDark={isDark}

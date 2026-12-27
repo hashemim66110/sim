@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { AutoJoinDock } from './components/AutoJoinDock';
 import { CourseDetailPage } from './components/CourseDetailPage';
 import { DashboardPage } from './components/DashboardPage';
+import { Footer } from './components/Footer';
 import { LoginPage } from './components/LoginPage';
 import { ProfilePage } from './components/ProfilePage';
 import { AutoJoinProvider } from './context/AutoJoinContext';
@@ -323,48 +324,53 @@ export default function App() {
   return (
     <ToastProvider>
       <AutoJoinProvider>
-        {isProfileOpen ? (
-          <ProfilePage
-            studentName={sessionData.studentName}
-            isDark={isDark}
-            onToggleTheme={toggleTheme}
-            onBack={handleCloseProfile}
-            onLogout={handleLogout}
-            onSessionExpired={handleSessionExpired}
-            onProfileUpdated={handleProfileUpdated}
-            onPasswordChanged={handlePasswordChanged}
-          />
-        ) : selectedCourse ? (
-          <CourseDetailPage
-            course={selectedCourse}
-            termId={selectedTermId ?? sessionData.selectedTermId}
-            studentName={sessionData.studentName}
-            isDark={isDark}
-            onToggleTheme={toggleTheme}
-            onBack={handleBackToDashboard}
-            onOpenProfile={handleOpenProfile}
-            onLogout={handleLogout}
-            onSessionExpired={handleSessionExpired}
-          />
-        ) : (
-          <DashboardPage
-            initialStudentName={sessionData.studentName}
-            initialTerms={sessionData.terms}
-            initialTermId={selectedTermId ?? sessionData.selectedTermId}
-            initialCourses={sessionData.courses}
-            activeTab={dashboardTab}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onTabChange={handleTabChange}
-            onTermChange={handleTermChange}
-            isDark={isDark}
-            onToggleTheme={toggleTheme}
-            onSelectCourse={handleSelectCourse}
-            onOpenProfile={handleOpenProfile}
-            onLogout={handleLogout}
-            onSessionExpired={handleSessionExpired}
-          />
-        )}
+        <div className="flex min-h-screen flex-col">
+          <div className="flex-1">
+            {isProfileOpen ? (
+              <ProfilePage
+                studentName={sessionData.studentName}
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+                onBack={handleCloseProfile}
+                onLogout={handleLogout}
+                onSessionExpired={handleSessionExpired}
+                onProfileUpdated={handleProfileUpdated}
+                onPasswordChanged={handlePasswordChanged}
+              />
+            ) : selectedCourse ? (
+              <CourseDetailPage
+                course={selectedCourse}
+                termId={selectedTermId ?? sessionData.selectedTermId}
+                studentName={sessionData.studentName}
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+                onBack={handleBackToDashboard}
+                onOpenProfile={handleOpenProfile}
+                onLogout={handleLogout}
+                onSessionExpired={handleSessionExpired}
+              />
+            ) : (
+              <DashboardPage
+                initialStudentName={sessionData.studentName}
+                initialTerms={sessionData.terms}
+                initialTermId={selectedTermId ?? sessionData.selectedTermId}
+                initialCourses={sessionData.courses}
+                activeTab={dashboardTab}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                onTabChange={handleTabChange}
+                onTermChange={handleTermChange}
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+                onSelectCourse={handleSelectCourse}
+                onOpenProfile={handleOpenProfile}
+                onLogout={handleLogout}
+                onSessionExpired={handleSessionExpired}
+              />
+            )}
+          </div>
+          <Footer />
+        </div>
         <AutoJoinDock />
       </AutoJoinProvider>
     </ToastProvider>

@@ -33,6 +33,7 @@ import type {
 import { getCourseBarColor } from '../utils/courseTheme';
 import { formatFaNumber } from '../utils/format';
 import {
+  canScheduleAutoJoin,
   formatCountdownFa,
   formatRelativeStartFa,
   isSessionStartingSoon,
@@ -295,6 +296,12 @@ export function CourseDetailPage({
       item.status === 'upcoming' &&
       typeof item.startsAtMs === 'number' &&
       item.startsAtMs > nowMs;
+    const isAutoJoinAllowed =
+      isFutureSession && canScheduleAutoJoin(item.startsAtMs, nowMs);
+    const shouldShowSessionButton =
+      item.type === 'session' &&
+      item.status !== 'ended' &&
+      (!isFutureSession || isAutoJoinAllowed);
 
     const rowSurfaceClass = isLive
       ? 'bg-[var(--live-class-soft)]'
@@ -429,8 +436,7 @@ export function CourseDetailPage({
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:ms-3">
-            {item.type === 'session' &&
-              item.status !== 'ended' &&
+            {shouldShowSessionButton &&
               (autoJoin &&
               (autoJoin.phase === 'waiting' ||
                 autoJoin.phase === 'retrying' ||

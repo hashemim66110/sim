@@ -5,6 +5,7 @@ import { makeSessionKey } from '../hooks/useAutoJoin';
 import { joinSession } from '../services/lmsApi';
 import type { ClassSession, SessionStatus } from '../types/lms';
 import {
+  canScheduleAutoJoin,
   formatCountdownFa,
   formatRelativeStartFa,
   isSessionStartingSoon,
@@ -103,7 +104,18 @@ export function SessionList({ sessions, onJoinError }: SessionListProps) {
                 session.status === 'upcoming' &&
                 typeof session.startsAtMs === 'number' &&
                 session.startsAtMs > nowMs;
+              const isAutoJoinAllowed =
+                isFuture && canScheduleAutoJoin(session.startsAtMs, nowMs);
               const autoJoin = autoJoinEntries[key];
+              const hasActiveAutoJoin =
+                autoJoin &&
+                (autoJoin.phase === 'waiting' ||
+                  autoJoin.phase === 'retrying' ||
+                  autoJoin.phase === 'joining');
+              const showActionButton =
+                Boolean(session.courseId && session.sessionId) &&
+                session.status !== 'ended' &&
+                (!isFuture || isAutoJoinAllowed || Boolean(hasActiveAutoJoin));
               const isJoining = joiningKey === key;
 
               const rowClass = isLive
@@ -185,13 +197,8 @@ export function SessionList({ sessions, onJoinError }: SessionListProps) {
                     </span>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-end">
-                    {session.courseId &&
-                      session.sessionId &&
-                      session.status !== 'ended' &&
-                      (autoJoin &&
-                      (autoJoin.phase === 'waiting' ||
-                        autoJoin.phase === 'retrying' ||
-                        autoJoin.phase === 'joining') ? (
+                    {showActionButton &&
+                      (hasActiveAutoJoin ? (
                         <button
                           type="button"
                           onClick={() => cancelAutoJoin(session.courseId, session.sessionId)}

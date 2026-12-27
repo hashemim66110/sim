@@ -18,6 +18,7 @@ const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 
 export const STARTING_SOON_MS = 30 * 60 * 1000;
+export const AUTO_JOIN_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 export function toEnglishDigits(input: string): string {
   return input
@@ -115,6 +116,16 @@ export function isSessionStartingSoon(
   if (typeof startsAtMs !== 'number') return false;
   const diff = startsAtMs - nowMs;
   return diff > 0 && diff <= thresholdMs;
+}
+
+export function canScheduleAutoJoin(
+  startsAtMs: number | null | undefined,
+  nowMs: number,
+  windowMs = AUTO_JOIN_WINDOW_MS
+): boolean {
+  if (typeof startsAtMs !== 'number') return false;
+  const diff = startsAtMs - nowMs;
+  return diff > 0 && diff <= windowMs;
 }
 
 export function formatCountdownFa(remainingMs: number): string {

@@ -40,6 +40,10 @@ export function Navbar({
               س
             </span>
             <span className="text-[15px] font-semibold text-[var(--text)]">سیم</span>
+            <span className="hidden h-3 w-px bg-[var(--border-strong)] md:inline-block" />
+            <span className="hidden truncate text-[13px] text-[var(--text-secondary)] md:inline">
+              دانشگاه ملی مهارت واحد استانی خراسان رضوی
+            </span>
           </div>
         </div>
 

@@ -47,6 +47,7 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     return params.get('term');
   });
+  const [searchQuery, setSearchQuery] = useState('');
   const [dashboardTab, setDashboardTab] = useState<'courses' | 'sessions'>(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('tab') === 'sessions' ? 'sessions' : 'courses';
@@ -141,6 +142,7 @@ export default function App() {
     window.history.replaceState({ view: 'dashboard', tab: 'courses' }, '', '/');
     setDashboardTab('courses');
     setSelectedTermId(data.selectedTermId);
+    setSearchQuery('');
     setSelectedCourse(null);
     setSessionData(data);
   }, []);
@@ -164,6 +166,7 @@ export default function App() {
     window.history.replaceState(null, '', '/');
     setDashboardTab('courses');
     setSelectedTermId(null);
+    setSearchQuery('');
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
@@ -173,6 +176,7 @@ export default function App() {
     window.history.replaceState(null, '', '/');
     setDashboardTab('courses');
     setSelectedTermId(null);
+    setSearchQuery('');
     setSelectedCourse(null);
     setSessionData(null);
   }, []);
@@ -278,6 +282,8 @@ export default function App() {
             initialTermId={selectedTermId ?? sessionData.selectedTermId}
             initialCourses={sessionData.courses}
             activeTab={dashboardTab}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
             onTabChange={handleTabChange}
             onTermChange={handleTermChange}
             isDark={isDark}

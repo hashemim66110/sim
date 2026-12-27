@@ -22,6 +22,8 @@ interface DashboardPageProps {
   initialTermId: string | null;
   initialCourses: Course[];
   activeTab: ActiveTab;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
   onTabChange: (tab: ActiveTab) => void;
   onTermChange: (termId: string) => void;
   isDark: boolean;
@@ -37,6 +39,8 @@ export function DashboardPage({
   initialTermId,
   initialCourses,
   activeTab,
+  searchQuery,
+  onSearchChange,
   onTabChange,
   onTermChange,
   isDark,
@@ -61,7 +65,6 @@ export function DashboardPage({
   );
   const [statusLoadedForTerm, setStatusLoadedForTerm] = useState<string | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -383,7 +386,7 @@ export function DashboardPage({
               <input
                 type="search"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="جستجو"
                 aria-label="جستجو"
                 className="h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] ps-8 pe-3 text-[13px] text-[var(--text)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] sm:w-56"

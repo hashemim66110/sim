@@ -329,7 +329,10 @@ export function DashboardPage({
               </div>
             )
           ) : (
-            <SessionList sessions={filteredSessions} />
+            <SessionList
+              sessions={filteredSessions}
+              onJoinError={(msg) => setError(msg)}
+            />
           )}
         </div>
       </main>

@@ -32,6 +32,7 @@ export interface ClassSession {
   duration: string;
   statusLabel: string;
   status: SessionStatus;
+  startsAtMs?: number | null;
 }
 
 export interface SessionsResponse {
@@ -74,6 +75,7 @@ export interface CourseDetailItem {
   duration?: string;
   statusLabel?: string;
   status?: SessionStatus;
+  startsAtMs?: number | null;
   fileSize?: string;
   fileExt?: string;
   submissionStatus?: string;

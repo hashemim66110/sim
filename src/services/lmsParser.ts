@@ -12,6 +12,7 @@ import type {
   SessionsResponse,
   Term,
 } from '../types/lms';
+import { parseSamyadDateToMs } from '../utils/jalaliTime';
 
 const normalizeText = (text: string | null | undefined): string =>
   (text ?? '').replace(/\s+/g, ' ').trim();
@@ -186,6 +187,7 @@ export function parseSessionsHtml(html: string): SessionsResponse {
       duration,
       statusLabel,
       status: classifySessionStatus(statusLabel),
+      startsAtMs: parseSamyadDateToMs(dateLabel),
     });
   }
 
@@ -321,6 +323,7 @@ export function parseCourseDetailHtml(courseId: string, html: string): CourseDet
       duration,
       statusLabel: statusText || undefined,
       status: statusText ? classifySessionStatus(statusText) : undefined,
+      startsAtMs: type === 'session' ? parseSamyadDateToMs(dateLabel) : null,
       submissionStatus: type === 'homework' ? badgeTexts[0] : undefined,
       gradeStatus: type === 'homework' ? badgeTexts[1] : undefined,
     });

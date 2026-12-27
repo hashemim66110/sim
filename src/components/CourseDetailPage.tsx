@@ -3,6 +3,7 @@ import {
   AlertCircle,
   BookOpen,
   ClipboardCheck,
+  Clock,
   Download,
   ExternalLink,
   FileText,
@@ -10,7 +11,9 @@ import {
   Paperclip,
   Send,
   Video,
+  X,
 } from 'lucide-react';
+import { useAutoJoin, makeSessionKey } from '../hooks/useAutoJoin';
 import {
   AuthError,
   getCourseChats,
@@ -27,6 +30,11 @@ import type {
 } from '../types/lms';
 import { getCourseBarColor } from '../utils/courseTheme';
 import { formatFaNumber } from '../utils/format';
+import {
+  formatCountdownFa,
+  formatRelativeStartFa,
+  isSessionStartingSoon,
+} from '../utils/jalaliTime';
 import { Navbar } from './Navbar';
 
 type DetailTab = 'all' | CourseItemType | 'chat';
@@ -64,6 +72,7 @@ export function CourseDetailPage({
 
   const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } = useAutoJoin();
 
   const [chats, setChats] = useState<CourseChatMessage[]>([]);
   const [chatLoaded, setChatLoaded] = useState(false);
@@ -116,11 +125,22 @@ export function CourseDetailPage({
     }
   }, [activeTab, chatLoaded, loadChats]);
 
-  const handleJoinSession = async (sessionId: string) => {
+  const handleJoinSession = async (item: CourseDetailItem) => {
     setActionError(null);
-    setJoiningSessionId(sessionId);
+
+    const isFutureSession =
+      item.status === 'upcoming' &&
+      typeof item.startsAtMs === 'number' &&
+      item.startsAtMs > Date.now();
+
+    if (isFutureSession && typeof item.startsAtMs === 'number') {
+      scheduleAutoJoin(course.id, item.id, item.title, item.startsAtMs);
+      return;
+    }
+
+    setJoiningSessionId(item.id);
     try {
-      const url = await joinSession(course.id, sessionId);
+      const url = await joinSession(course.id, item.id);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'مشکل در ورود به جلسه');
@@ -163,172 +183,281 @@ export function CourseDetailPage({
 
   const visibleItems = useMemo(() => {
     const items = detail?.items ?? [];
-    if (activeTab === 'all' || activeTab === 'chat') return items;
-    return items.filter((item) => item.type === activeTab);
-  }, [activeTab, detail]);
+    const filtered =
+      activeTab === 'all' || activeTab === 'chat'
+        ? items
+        : items.filter((item) => item.type === activeTab);
+
+    return [...filtered].sort((a, b) => {
+      const score = (item: CourseDetailItem): number => {
+        if (item.type !== 'session') return 0;
+        if (item.status === 'live') return 4;
+        if (isSessionStartingSoon(item.startsAtMs, nowMs)) return 3;
+        if (autoJoinEntries[makeSessionKey(course.id, item.id)]) return 2;
+        return 0;
+      };
+      return score(b) - score(a);
+    });
+  }, [activeTab, autoJoinEntries, course.id, detail, nowMs]);
 
   const renderItem = (item: CourseDetailItem) => {
     const meta = ITEM_META[item.type];
     const Icon = meta.icon;
     const isJoining = joiningSessionId === item.id;
     const isLive = item.status === 'live';
+    const isSoon =
+      item.type === 'session' && !isLive && isSessionStartingSoon(item.startsAtMs, nowMs);
+    const remainingMs =
+      typeof item.startsAtMs === 'number' ? item.startsAtMs - nowMs : null;
+    const autoJoin =
+      item.type === 'session'
+        ? autoJoinEntries[makeSessionKey(course.id, item.id)]
+        : undefined;
+    const isFutureSession =
+      item.type === 'session' &&
+      item.status === 'upcoming' &&
+      typeof item.startsAtMs === 'number' &&
+      item.startsAtMs > nowMs;
+
+    const rowSurfaceClass = isLive
+      ? 'bg-[var(--live-class-soft)]'
+      : isSoon || autoJoin?.phase === 'waiting' || autoJoin?.phase === 'retrying'
+        ? 'bg-[var(--live-quiz-soft)]'
+        : 'hover:bg-[var(--raised)]/40';
 
     return (
       <div
         key={`${item.type}-${item.id}`}
-        className={`flex flex-col gap-3 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-          isLive ? 'bg-[var(--live-class-soft)]' : 'hover:bg-[var(--raised)]/40'
-        }`}
+        className={`flex flex-col gap-3 px-4 py-4 transition-colors sm:px-5 ${rowSurfaceClass}`}
       >
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--raised)] text-[var(--text-muted)]">
-            <Icon className="h-4 w-4" strokeWidth={1.5} />
-          </div>
-
-          <div className="min-w-0">
-            <h3 className="text-[15px] font-medium text-[var(--text)]">
-              <bdi>{item.title}</bdi>
-            </h3>
-
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-secondary)]">
-              <span className="text-[var(--text-muted)]">{meta.label}</span>
-
-              {item.fileExt && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--border-strong)]">
-                    ·
-                  </span>
-                  <bdi dir="ltr" className="font-mono text-[12px] text-[var(--text-muted)]">
-                    {item.fileExt}
-                  </bdi>
-                </>
-              )}
-
-              {item.fileSize && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--border-strong)]">
-                    ·
-                  </span>
-                  <bdi dir="ltr" className="font-mono text-[12px] tabular-nums">
-                    {item.fileSize}
-                  </bdi>
-                </>
-              )}
-
-              {item.dateLabel && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--border-strong)]">
-                    ·
-                  </span>
-                  <span className="tabular-nums">{item.dateLabel}</span>
-                </>
-              )}
-
-              {item.duration && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--border-strong)]">
-                    ·
-                  </span>
-                  <bdi dir="ltr" className="font-mono text-[12px] tabular-nums">
-                    {item.duration}
-                  </bdi>
-                </>
-              )}
-
-              {item.submissionStatus && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--border-strong)]">
-                    ·
-                  </span>
-                  <span>{item.submissionStatus}</span>
-                </>
-              )}
-
-              {item.gradeStatus && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--border-strong)]">
-                    ·
-                  </span>
-                  <span>نمره: {item.gradeStatus}</span>
-                </>
-              )}
-
-              {item.statusLabel && item.type !== 'file' && (
-                <>
-                  <span aria-hidden="true" className="text-[var(--border-strong)]">
-                    ·
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 ${
-                      isLive
-                        ? 'font-medium text-[var(--live-class)]'
-                        : item.status === 'upcoming'
-                          ? 'text-[var(--live-quiz)]'
-                          : 'text-[var(--text-muted)]'
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isLive
-                          ? 'bg-[var(--live-class)]'
-                          : item.status === 'upcoming'
-                            ? 'bg-[var(--live-quiz)]'
-                            : 'bg-[var(--text-muted)]/50'
-                      }`}
-                    />
-                    {item.statusLabel}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 sm:ms-3">
-          {item.type === 'session' && (
-            <button
-              type="button"
-              onClick={() => void handleJoinSession(item.id)}
-              disabled={isJoining}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors active:scale-[0.98] disabled:opacity-60 ${
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <div
+              className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
                 isLive
-                  ? 'bg-[var(--live-class)] text-white hover:opacity-90'
-                  : 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--raised)]'
+                  ? 'border-[var(--live-class-border)] bg-[var(--surface)] text-[var(--live-class)]'
+                  : isSoon
+                    ? 'border-[var(--live-quiz-border)] bg-[var(--surface)] text-[var(--live-quiz)]'
+                    : 'border-[var(--border)] bg-[var(--raised)] text-[var(--text-muted)]'
               }`}
             >
-              {isJoining ? (
-                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+              <Icon className="h-4 w-4" strokeWidth={1.5} />
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[15px] font-medium text-[var(--text)]">
+                  <bdi>{item.title}</bdi>
+                </h3>
+                {isSoon && remainingMs !== null && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[var(--live-quiz-border)] bg-[var(--surface)] px-2 py-0.5 text-[12px] font-medium text-[var(--live-quiz)] tabular-nums">
+                    <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    {formatRelativeStartFa(remainingMs)}
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-secondary)]">
+                <span className="text-[var(--text-muted)]">{meta.label}</span>
+
+                {item.fileExt && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <bdi dir="ltr" className="font-mono text-[12px] text-[var(--text-muted)]">
+                      {item.fileExt}
+                    </bdi>
+                  </>
+                )}
+
+                {item.fileSize && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <bdi dir="ltr" className="font-mono text-[12px] tabular-nums">
+                      {item.fileSize}
+                    </bdi>
+                  </>
+                )}
+
+                {item.dateLabel && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <span className="tabular-nums">{item.dateLabel}</span>
+                  </>
+                )}
+
+                {item.duration && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <bdi dir="ltr" className="font-mono text-[12px] tabular-nums">
+                      {item.duration}
+                    </bdi>
+                  </>
+                )}
+
+                {item.submissionStatus && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <span>{item.submissionStatus}</span>
+                  </>
+                )}
+
+                {item.gradeStatus && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <span>نمره: {item.gradeStatus}</span>
+                  </>
+                )}
+
+                {item.statusLabel && item.type !== 'file' && (
+                  <>
+                    <span aria-hidden="true" className="text-[var(--border-strong)]">
+                      ·
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 ${
+                        isLive
+                          ? 'font-medium text-[var(--live-class)]'
+                          : isSoon || item.status === 'upcoming'
+                            ? 'text-[var(--live-quiz)]'
+                            : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isLive
+                            ? 'bg-[var(--live-class)]'
+                            : isSoon || item.status === 'upcoming'
+                              ? 'bg-[var(--live-quiz)]'
+                              : 'bg-[var(--text-muted)]/50'
+                        }`}
+                      />
+                      {item.statusLabel}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 sm:ms-3">
+            {item.type === 'session' &&
+              (autoJoin &&
+              (autoJoin.phase === 'waiting' ||
+                autoJoin.phase === 'retrying' ||
+                autoJoin.phase === 'joining') ? (
+                <button
+                  type="button"
+                  onClick={() => cancelAutoJoin(course.id, item.id)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--danger-border)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.5} />
+                  <span>لغو ورود خودکار</span>
+                </button>
               ) : (
-                <Video className="h-4 w-4" strokeWidth={1.5} />
-              )}
-              <span>ورود</span>
-            </button>
-          )}
+                <button
+                  type="button"
+                  onClick={() => void handleJoinSession(item)}
+                  disabled={isJoining}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors active:scale-[0.98] disabled:opacity-60 ${
+                    isLive
+                      ? 'bg-[var(--live-class)] text-white hover:opacity-90'
+                      : isSoon
+                        ? 'bg-[var(--live-quiz)] text-white hover:opacity-90'
+                        : 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--raised)]'
+                  }`}
+                >
+                  {isJoining ? (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                  ) : isFutureSession ? (
+                    <Clock className="h-4 w-4" strokeWidth={1.5} />
+                  ) : (
+                    <Video className="h-4 w-4" strokeWidth={1.5} />
+                  )}
+                  <span>{isFutureSession ? 'ورود خودکار' : 'ورود'}</span>
+                </button>
+              ))}
 
-          {item.type === 'file' && item.url && (
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
-            >
-              <Download className="h-4 w-4" strokeWidth={1.5} />
-              <span>دانلود</span>
-            </a>
-          )}
+            {item.type === 'file' && item.url && (
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
+              >
+                <Download className="h-4 w-4" strokeWidth={1.5} />
+                <span>دانلود</span>
+              </a>
+            )}
 
-          {(item.type === 'quiz' || item.type === 'homework') && item.url && (
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
-            >
-              <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
-              <span>مشاهده</span>
-            </a>
-          )}
+            {(item.type === 'quiz' || item.type === 'homework') && item.url && (
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
+              >
+                <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
+                <span>مشاهده</span>
+              </a>
+            )}
+          </div>
         </div>
+
+        {/* Auto-join inline status bar */}
+        {autoJoin && (
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[13px] ${
+              autoJoin.phase === 'opened'
+                ? 'border-[var(--live-class-border)] bg-[var(--surface)] text-[var(--live-class)]'
+                : autoJoin.phase === 'error'
+                  ? 'border-[var(--danger-border)] bg-[var(--danger-soft)] text-[var(--danger)]'
+                  : 'border-[var(--live-quiz-border)] bg-[var(--surface)] text-[var(--live-quiz)]'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {(autoJoin.phase === 'joining' || autoJoin.phase === 'retrying') && (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={1.5} />
+              )}
+              {autoJoin.phase === 'waiting' && (
+                <span className="tabular-nums">
+                  ورود خودکار فعال است —{' '}
+                  <bdi dir="ltr" className="font-mono font-medium">
+                    {formatCountdownFa(Math.max(0, autoJoin.startsAtMs - nowMs))}
+                  </bdi>{' '}
+                  تا شروع کلاس (این تب را باز نگه دارید)
+                </span>
+              )}
+              {autoJoin.phase === 'joining' && <span>در حال دریافت لینک ورود از سرور</span>}
+              {autoJoin.phase === 'retrying' && <span>{autoJoin.message}</span>}
+              {autoJoin.phase === 'opened' && <span>{autoJoin.message}</span>}
+              {autoJoin.phase === 'error' && <span>{autoJoin.message}</span>}
+            </div>
+
+            {autoJoin.joinUrl && (
+              <a
+                href={autoJoin.joinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium underline"
+              >
+                <span>باز کردن لینک کلاس</span>
+                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </a>
+            )}
+          </div>
+        )}
       </div>
     );
   };

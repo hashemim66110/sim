@@ -1,20 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
-  ArrowRight,
   BookOpen,
-  Calendar,
   ClipboardCheck,
-  Clock,
   Download,
   ExternalLink,
   FileText,
-  Hash,
   Loader2,
-  MessageSquare,
   Paperclip,
   Send,
-  User,
   Video,
 } from 'lucide-react';
 import {
@@ -31,7 +25,8 @@ import type {
   CourseDetailItem,
   CourseItemType,
 } from '../types/lms';
-import { getCourseGradient } from '../utils/courseTheme';
+import { getCourseBarColor } from '../utils/courseTheme';
+import { formatFaNumber } from '../utils/format';
 import { Navbar } from './Navbar';
 
 type DetailTab = 'all' | CourseItemType | 'chat';
@@ -46,34 +41,11 @@ interface CourseDetailPageProps {
   onSessionExpired: () => void;
 }
 
-const ITEM_META: Record<
-  CourseItemType,
-  { label: string; badgeClass: string; icon: typeof Video }
-> = {
-  session: {
-    label: 'جلسه',
-    badgeClass:
-      'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-900/60',
-    icon: Video,
-  },
-  quiz: {
-    label: 'آزمون',
-    badgeClass:
-      'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-900/60',
-    icon: ClipboardCheck,
-  },
-  homework: {
-    label: 'تمرین',
-    badgeClass:
-      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60',
-    icon: BookOpen,
-  },
-  file: {
-    label: 'فایل',
-    badgeClass:
-      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60',
-    icon: FileText,
-  },
+const ITEM_META: Record<CourseItemType, { label: string; icon: typeof Video }> = {
+  session: { label: 'جلسه', icon: Video },
+  quiz: { label: 'آزمون', icon: ClipboardCheck },
+  homework: { label: 'تمرین', icon: BookOpen },
+  file: { label: 'فایل', icon: FileText },
 };
 
 export function CourseDetailPage({
@@ -93,7 +65,6 @@ export function CourseDetailPage({
   const [joiningSessionId, setJoiningSessionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Chat state
   const [chats, setChats] = useState<CourseChatMessage[]>([]);
   const [chatLoaded, setChatLoaded] = useState(false);
   const [isLoadingChats, setIsLoadingChats] = useState(false);
@@ -102,7 +73,7 @@ export function CourseDetailPage({
   const [isSendingChat, setIsSendingChat] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
-  const gradient = getCourseGradient(course.id);
+  const barColor = getCourseBarColor(course.id);
 
   const loadDetail = useCallback(async () => {
     setIsLoading(true);
@@ -115,7 +86,7 @@ export function CourseDetailPage({
         onSessionExpired();
         return;
       }
-      setError(err instanceof Error ? err.message : 'خطا در دریافت جزئیات درس.');
+      setError(err instanceof Error ? err.message : 'خطا در دریافت جزئیات درس');
     } finally {
       setIsLoading(false);
     }
@@ -129,7 +100,7 @@ export function CourseDetailPage({
       setChats(data);
       setChatLoaded(true);
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'خطا در دریافت گفتگوها.');
+      setChatError(err instanceof Error ? err.message : 'خطا در دریافت پیام‌ها');
     } finally {
       setIsLoadingChats(false);
     }
@@ -152,7 +123,7 @@ export function CourseDetailPage({
       const url = await joinSession(course.id, sessionId);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'مشکل در ورود به جلسه.');
+      setActionError(err instanceof Error ? err.message : 'مشکل در ورود به جلسه');
     } finally {
       setJoiningSessionId(null);
     }
@@ -161,7 +132,7 @@ export function CourseDetailPage({
   const handleSendChat = async (e: FormEvent) => {
     e.preventDefault();
     if (!chatMessage.trim()) {
-      setChatError('متن پیام باید حداقل ۱ کاراکتر باشد.');
+      setChatError('متن پیام را وارد کنید');
       return;
     }
 
@@ -173,7 +144,7 @@ export function CourseDetailPage({
       setChatFile(null);
       await loadChats();
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'خطا در ارسال پیام.');
+      setChatError(err instanceof Error ? err.message : 'خطا در ارسال پیام');
     } finally {
       setIsSendingChat(false);
     }
@@ -200,96 +171,137 @@ export function CourseDetailPage({
     const meta = ITEM_META[item.type];
     const Icon = meta.icon;
     const isJoining = joiningSessionId === item.id;
+    const isLive = item.status === 'live';
 
     return (
       <div
         key={`${item.type}-${item.id}`}
-        className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition hover:border-slate-300 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+        className={`flex flex-col gap-3 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+          isLive ? 'bg-[var(--live-class-soft)]' : 'hover:bg-[var(--raised)]/40'
+        }`}
       >
         <div className="flex min-w-0 items-start gap-3">
-          <div
-            className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${meta.badgeClass}`}
-          >
-            <Icon className="h-4 w-4" />
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--raised)] text-[var(--text-muted)]">
+            <Icon className="h-4 w-4" strokeWidth={1.5} />
           </div>
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
-              >
-                {meta.label}
-              </span>
+            <h3 className="text-[15px] font-medium text-[var(--text)]">
+              <bdi>{item.title}</bdi>
+            </h3>
+
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-secondary)]">
+              <span className="text-[var(--text-muted)]">{meta.label}</span>
+
               {item.fileExt && (
-                <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-mono font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  {item.fileExt}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">
+                    ·
+                  </span>
+                  <bdi dir="ltr" className="font-mono text-[12px] text-[var(--text-muted)]">
+                    {item.fileExt}
+                  </bdi>
+                </>
               )}
-              {item.statusLabel && item.type !== 'file' && (
-                <span
-                  className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                    item.status === 'live'
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      : item.status === 'upcoming'
-                        ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                  }`}
-                >
-                  {item.statusLabel}
-                </span>
+
+              {item.fileSize && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">
+                    ·
+                  </span>
+                  <bdi dir="ltr" className="font-mono text-[12px] tabular-nums">
+                    {item.fileSize}
+                  </bdi>
+                </>
               )}
-            </div>
 
-            <h4 className="mt-1.5 text-sm font-bold text-slate-900 sm:text-base dark:text-white">
-              {item.title}
-            </h4>
-
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
               {item.dateLabel && (
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5" />
-                  {item.dateLabel}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">
+                    ·
+                  </span>
+                  <span className="tabular-nums">{item.dateLabel}</span>
+                </>
               )}
+
               {item.duration && (
-                <span className="inline-flex items-center gap-1" dir="ltr">
-                  <Clock className="h-3.5 w-3.5" />
-                  {item.duration}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">
+                    ·
+                  </span>
+                  <bdi dir="ltr" className="font-mono text-[12px] tabular-nums">
+                    {item.duration}
+                  </bdi>
+                </>
               )}
-              {item.fileSize && <span>حجم: {item.fileSize}</span>}
+
               {item.submissionStatus && (
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">
-                  {item.submissionStatus}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">
+                    ·
+                  </span>
+                  <span>{item.submissionStatus}</span>
+                </>
               )}
+
               {item.gradeStatus && (
-                <span className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">
-                  نمره: {item.gradeStatus}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">
+                    ·
+                  </span>
+                  <span>نمره: {item.gradeStatus}</span>
+                </>
+              )}
+
+              {item.statusLabel && item.type !== 'file' && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--border-strong)]">
+                    ·
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 ${
+                      isLive
+                        ? 'font-medium text-[var(--live-class)]'
+                        : item.status === 'upcoming'
+                          ? 'text-[var(--live-quiz)]'
+                          : 'text-[var(--text-muted)]'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isLive
+                          ? 'bg-[var(--live-class)]'
+                          : item.status === 'upcoming'
+                            ? 'bg-[var(--live-quiz)]'
+                            : 'bg-[var(--text-muted)]/50'
+                      }`}
+                    />
+                    {item.statusLabel}
+                  </span>
+                </>
               )}
             </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:mr-2">
+        <div className="flex shrink-0 items-center gap-2 sm:ms-3">
           {item.type === 'session' && (
             <button
               type="button"
               onClick={() => void handleJoinSession(item.id)}
               disabled={isJoining}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition disabled:opacity-60 ${
-                item.status === 'live'
-                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25 hover:bg-emerald-700'
-                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors active:scale-[0.98] disabled:opacity-60 ${
+                isLive
+                  ? 'bg-[var(--live-class)] text-white hover:opacity-90'
+                  : 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--raised)]'
               }`}
             >
               {isJoining ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
               ) : (
-                <Video className="h-3.5 w-3.5" />
+                <Video className="h-4 w-4" strokeWidth={1.5} />
               )}
-              <span>پیوستن به جلسه</span>
+              <span>ورود</span>
             </button>
           )}
 
@@ -298,10 +310,10 @@ export function CourseDetailPage({
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>دانلود فایل</span>
+              <Download className="h-4 w-4" strokeWidth={1.5} />
+              <span>دانلود</span>
             </a>
           )}
 
@@ -310,10 +322,10 @@ export function CourseDetailPage({
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--raised)]"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>مشاهده در سمیاد</span>
+              <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
+              <span>مشاهده</span>
             </a>
           )}
         </div>
@@ -321,8 +333,17 @@ export function CourseDetailPage({
     );
   };
 
+  const tabs: Array<{ id: DetailTab; label: string; count?: number }> = [
+    { id: 'all', label: 'همه', count: counts.all },
+    { id: 'session', label: 'جلسات', count: counts.session },
+    { id: 'quiz', label: 'آزمون‌ها', count: counts.quiz },
+    { id: 'homework', label: 'تکالیف', count: counts.homework },
+    { id: 'file', label: 'فایل‌ها', count: counts.file },
+    { id: 'chat', label: 'گفتگو با استاد' },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen bg-[var(--bg)]">
       <Navbar
         studentName={studentName}
         isDark={isDark}
@@ -333,120 +354,86 @@ export function CourseDetailPage({
         onBack={onBack}
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        {/* Hero Header matching CourseCard */}
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {/* Wide Hero Header sharing viewTransitionName with CourseCard */}
         <section
           style={{ viewTransitionName: `course-hero-${course.id}` }}
-          className={`relative overflow-hidden rounded-3xl bg-gradient-to-l ${gradient} p-6 text-white shadow-lg shadow-slate-900/10 sm:p-8`}
+          className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
         >
-          <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-20 right-10 h-48 w-48 rounded-full bg-black/10 blur-2xl" />
+          <div className={`h-2 w-full ${barColor}`} />
 
-          <div className="relative z-10 flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3.5 py-2 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/25"
-              >
-                <ArrowRight className="h-4 w-4" />
-                <span>بازگشت به دروس</span>
-              </button>
-
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center rounded-xl bg-white/20 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-                  {course.type}
-                </span>
+          <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-muted)]">
                 {(course.code || detail?.code) && (
-                  <span className="inline-flex items-center gap-1 rounded-xl bg-black/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-                    <Hash className="h-3.5 w-3.5" />
-                    <span dir="ltr">{course.code || detail?.code}</span>
-                  </span>
+                  <bdi dir="ltr" className="font-mono tabular-nums text-[var(--text-secondary)]">
+                    {course.code || detail?.code}
+                  </bdi>
                 )}
+                {(course.code || detail?.code) && <span aria-hidden="true">·</span>}
+                <span>{course.type}</span>
               </div>
+
+              <h1 className="mt-2 text-[24px] font-medium text-[var(--text)] sm:text-[28px]">
+                <bdi>{detail?.title || course.title}</bdi>
+              </h1>
+
+              <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
+                استاد: <bdi>{course.instructor}</bdi>
+              </p>
             </div>
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h1 className="text-2xl font-extrabold sm:text-3xl">
-                  {detail?.title || course.title}
-                </h1>
-                <div className="mt-2.5 flex items-center gap-2 text-sm text-white/90">
-                  <User className="h-4 w-4" />
-                  <span>استاد: {course.instructor}</span>
+            <dl className="grid grid-cols-4 gap-4 border-t border-[var(--border)] pt-4 sm:gap-6 sm:border-t-0 sm:pt-0">
+              {[
+                { label: 'جلسه', value: counts.session },
+                { label: 'آزمون', value: counts.quiz },
+                { label: 'تمرین', value: counts.homework },
+                { label: 'فایل', value: counts.file },
+              ].map((stat) => (
+                <div key={stat.label} className="text-start">
+                  <dd className="text-[20px] font-medium text-[var(--text)] tabular-nums">
+                    {formatFaNumber(stat.value)}
+                  </dd>
+                  <dt className="text-[12px] text-[var(--text-muted)]">{stat.label}</dt>
                 </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-                <span className="rounded-xl bg-white/15 px-3 py-1.5 backdrop-blur-sm">
-                  {counts.session} جلسه
-                </span>
-                <span className="rounded-xl bg-white/15 px-3 py-1.5 backdrop-blur-sm">
-                  {counts.quiz} آزمون
-                </span>
-                <span className="rounded-xl bg-white/15 px-3 py-1.5 backdrop-blur-sm">
-                  {counts.homework} تمرین
-                </span>
-                <span className="rounded-xl bg-white/15 px-3 py-1.5 backdrop-blur-sm">
-                  {counts.file} فایل
-                </span>
-              </div>
-            </div>
+              ))}
+            </dl>
           </div>
         </section>
 
-        {/* Tabs */}
-        <div className="mt-6 flex gap-1.5 overflow-x-auto pb-1">
-          {(
-            [
-              { id: 'all', label: 'همه', count: counts.all },
-              { id: 'session', label: 'جلسات', count: counts.session },
-              { id: 'quiz', label: 'آزمون‌ها', count: counts.quiz },
-              { id: 'homework', label: 'تکالیف', count: counts.homework },
-              { id: 'file', label: 'فایل‌ها', count: counts.file },
-            ] as const
-          ).map((tab) => (
+        {/* Underline tabs */}
+        <nav
+          aria-label="بخش‌های درس"
+          className="mt-6 flex gap-6 overflow-x-auto border-b border-[var(--border)]"
+        >
+          {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium transition ${
+              className={`relative -mb-px flex shrink-0 items-center gap-1.5 pb-3 text-[14px] font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  ? 'border-b-2 border-[var(--text)] text-[var(--text)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
               }`}
             >
               <span>{tab.label}</span>
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[11px] ${
-                  activeTab === tab.id
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                }`}
-              >
-                {tab.count}
-              </span>
+              {typeof tab.count === 'number' && (
+                <span className="text-[12px] text-[var(--text-muted)] tabular-nums">
+                  {formatFaNumber(tab.count)}
+                </span>
+              )}
             </button>
           ))}
+        </nav>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('chat')}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium transition ${
-              activeTab === 'chat'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
-            }`}
-          >
-            <MessageSquare className="h-4 w-4" />
-            <span>گفتگو با استاد</span>
-          </button>
-        </div>
-
-        {/* Inline action error */}
+        {/* Action error */}
         {actionError && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+          <div
+            role="alert"
+            className="mt-5 flex items-center gap-2 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[13px] text-[var(--danger)]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>{actionError}</span>
           </div>
         )}
@@ -454,38 +441,43 @@ export function CourseDetailPage({
         {/* Body */}
         <div className="mt-6">
           {activeTab === 'chat' ? (
-            <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="min-h-[220px] max-h-[420px] space-y-3 overflow-y-auto p-4 sm:p-6">
+            <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+              <div className="max-h-[420px] min-h-[220px] space-y-3 overflow-y-auto p-5">
                 {isLoadingChats ? (
-                  <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                    <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
-                    <span className="mt-2 text-sm">در حال دریافت پیام‌ها...</span>
+                  <div className="flex flex-col items-center justify-center py-12 text-[var(--text-muted)]">
+                    <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} />
+                    <span className="mt-2 text-[13px]">در حال دریافت پیام‌ها</span>
                   </div>
                 ) : chats.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400">
-                    <MessageSquare className="mb-2 h-8 w-8 text-slate-300 dark:text-slate-600" />
-                    <p className="text-sm">هنوز پیامی در این درس ثبت نشده است.</p>
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <p className="text-[14px] text-[var(--text-secondary)]">
+                      هنوز پیامی ثبت نشده است
+                    </p>
                   </div>
                 ) : (
                   chats.map((msg) => (
                     <div
                       key={msg.id}
-                      className={`max-w-xl rounded-2xl px-4 py-3 text-sm ${
+                      className={`max-w-xl rounded-xl px-4 py-3 text-[14px] ${
                         msg.isMine
-                          ? 'mr-auto bg-indigo-600 text-white'
-                          : 'ml-auto bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100'
+                          ? 'ms-auto border border-[var(--border)] bg-[var(--raised)] text-[var(--text)]'
+                          : 'me-auto border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]'
                       }`}
                     >
-                      <div className="mb-1 text-[11px] font-semibold opacity-75">{msg.author}</div>
-                      <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                      <div className="mb-1 text-[12px] font-medium text-[var(--text-muted)]">
+                        {msg.author}
+                      </div>
+                      <p className="whitespace-pre-wrap leading-relaxed">
+                        <bdi>{msg.text}</bdi>
+                      </p>
                       {msg.fileUrl && (
                         <a
                           href={msg.fileUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-2 inline-flex items-center gap-1 underline opacity-90 hover:opacity-100"
+                          className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-[var(--accent)] hover:underline dark:text-blue-400"
                         >
-                          <Paperclip className="h-3.5 w-3.5" />
+                          <Paperclip className="h-4 w-4" strokeWidth={1.5} />
                           <span>{msg.fileName}</span>
                         </a>
                       )}
@@ -496,11 +488,14 @@ export function CourseDetailPage({
 
               <form
                 onSubmit={handleSendChat}
-                className="border-t border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
+                className="border-t border-[var(--border)] bg-[var(--raised)]/50 p-4"
               >
                 {chatError && (
-                  <div className="mb-3 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <div
+                    role="alert"
+                    className="mb-3 flex items-center gap-2 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2 text-[13px] text-[var(--danger)]"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                     <span>{chatError}</span>
                   </div>
                 )}
@@ -510,14 +505,14 @@ export function CourseDetailPage({
                     rows={2}
                     value={chatMessage}
                     onChange={(e) => setChatMessage(e.target.value)}
-                    placeholder="پیام خود را برای استاد بنویسید..."
+                    placeholder="متن پیام"
                     disabled={isSendingChat}
-                    className="flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    className="flex-1 resize-none rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5 text-[14px] text-[var(--text)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
                   />
                   <div className="flex items-center gap-2">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                      <Paperclip className="h-4 w-4" />
-                      <span className="max-w-[100px] truncate">
+                    <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]">
+                      <Paperclip className="h-4 w-4" strokeWidth={1.5} />
+                      <span className="max-w-[120px] truncate">
                         {chatFile ? chatFile.name : 'پیوست'}
                       </span>
                       <input
@@ -529,12 +524,12 @@ export function CourseDetailPage({
                     <button
                       type="submit"
                       disabled={isSendingChat}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:opacity-60"
                     >
                       {isSendingChat ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                       ) : (
-                        <Send className="h-4 w-4" />
+                        <Send className="h-4 w-4 -scale-x-100" strokeWidth={1.5} />
                       )}
                       <span>ارسال</span>
                     </button>
@@ -543,26 +538,33 @@ export function CourseDetailPage({
               </form>
             </section>
           ) : isLoading ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-20 dark:border-slate-800 dark:bg-slate-900">
-              <Loader2 className="h-8 w-8 animate-spin text-indigo-600 dark:text-indigo-400" />
-              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-                در حال دریافت جزئیات درس...
+            <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] py-20">
+              <Loader2
+                className="h-5 w-5 animate-spin text-[var(--text-muted)]"
+                strokeWidth={1.5}
+              />
+              <p className="mt-3 text-[13px] text-[var(--text-secondary)]">
+                در حال دریافت جزئیات درس
               </p>
             </div>
           ) : error ? (
-            <div className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
-              <AlertCircle className="h-5 w-5 shrink-0" />
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-4 text-[13px] text-[var(--danger)]"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>{error}</span>
             </div>
           ) : visibleItems.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
-              <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300 dark:text-slate-600" />
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                موردی در این بخش ثبت نشده است.
+            <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-16 text-center">
+              <p className="text-[14px] text-[var(--text-secondary)]">
+                موردی در این بخش ثبت نشده است
               </p>
             </div>
           ) : (
-            <div className="space-y-3">{visibleItems.map(renderItem)}</div>
+            <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+              {visibleItems.map(renderItem)}
+            </div>
           )}
         </div>
       </main>

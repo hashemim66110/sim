@@ -4,23 +4,89 @@
 
 @theme {
   --font-sans: "Vazirmatn", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --raised: #f1f0ec;
+  --border: rgba(23, 23, 23, 0.09);
+  --border-strong: rgba(23, 23, 23, 0.16);
+  --text: #171717;
+  --text-secondary: #525252;
+  --text-muted: #6b6b70;
+  --accent: #1e40af;
+  --accent-hover: #1e3a8a;
+  --accent-soft: #eff4ff;
+  --accent-ink: #ffffff;
+  --live-class: #15803d;
+  --live-class-soft: #f0fdf4;
+  --live-class-border: rgba(21, 128, 61, 0.28);
+  --live-quiz: #b45309;
+  --live-quiz-soft: #fffbeb;
+  --live-quiz-border: rgba(180, 83, 9, 0.28);
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-border: rgba(185, 28, 28, 0.22);
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --bg: #141415;
+  --surface: #19191b;
+  --raised: #232326;
+  --border: rgba(237, 237, 237, 0.08);
+  --border-strong: rgba(237, 237, 237, 0.16);
+  --text: #ededed;
+  --text-secondary: #a1a1a6;
+  --text-muted: #8b8b92;
+  --accent: #ededed;
+  --accent-hover: #d4d4d8;
+  --accent-soft: rgba(147, 197, 253, 0.12);
+  --accent-ink: #141415;
+  --live-class: #4cc38a;
+  --live-class-soft: rgba(76, 195, 138, 0.1);
+  --live-class-border: rgba(76, 195, 138, 0.32);
+  --live-quiz: #f5a623;
+  --live-quiz-soft: rgba(245, 166, 35, 0.1);
+  --live-quiz-border: rgba(245, 166, 35, 0.32);
+  --danger: #e5484d;
+  --danger-soft: rgba(229, 72, 77, 0.1);
+  --danger-border: rgba(229, 72, 77, 0.26);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.35;
+    letter-spacing: 0;
   }
 }
 
 /* Smooth Hero View Transitions */
 ::view-transition-group(*) {
-  animation-duration: 380ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: 360ms;
+  animation-timing-function: var(--ease-ui);
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 240ms;
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-ui);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -29,4 +95,19 @@
   ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
   }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: page-enter 280ms var(--ease-ui) both;
 }

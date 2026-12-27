@@ -1,15 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import {
-  AlertCircle,
-  Eye,
-  EyeOff,
-  GraduationCap,
-  Loader2,
-  Lock,
-  Moon,
-  Sun,
-  User,
-} from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Loader2, Moon, Sun } from 'lucide-react';
 
 interface LoginPageProps {
   isDark: boolean;
@@ -27,7 +17,7 @@ export function LoginPage({ isDark, onToggleTheme, onLogin }: LoginPageProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password) {
-      setError('لطفاً نام کاربری و رمز عبور را وارد کنید.');
+      setError('نام کاربری و رمز عبور را وارد کنید');
       return;
     }
 
@@ -36,31 +26,42 @@ export function LoginPage({ isDark, onToggleTheme, onLogin }: LoginPageProps) {
     try {
       await onLogin(username, password);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'خطا در برقراری ارتباط با سامانه.');
+      setError(err instanceof Error ? err.message : 'خطا در برقراری ارتباط با سامانه');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-10">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg)] px-4 py-12">
       <button
         type="button"
         onClick={onToggleTheme}
         title={isDark ? 'حالت روشن' : 'حالت تاریک'}
-        className="absolute top-4 left-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+        aria-label={isDark ? 'حالت روشن' : 'حالت تاریک'}
+        className="absolute top-4 end-4 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
       >
-        {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        {isDark ? (
+          <Sun className="h-4 w-4" strokeWidth={1.5} />
+        ) : (
+          <Moon className="h-4 w-4" strokeWidth={1.5} />
+        )}
       </button>
 
-      <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-200/40 sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
-        <div className="mb-7 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">
-            <GraduationCap className="h-7 w-7" />
+      <div className="animate-enter w-full max-w-[400px] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[0_8px_24px_rgba(0,0,0,0.05)] sm:p-8 dark:shadow-none">
+        <div className="mb-8 flex flex-col items-start">
+          <div className="mb-4 flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--text)] text-[15px] font-semibold text-[var(--surface)]"
+            >
+              ا
+            </span>
+            <span className="text-[18px] font-semibold text-[var(--text)]">المس</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">المس</h1>
-          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-            رابط کاربری مدرن سامانه آموزش مجازی دانشگاه ملی مهارت
+          <h1 className="text-[22px] font-medium text-[var(--text)]">ورود به حساب دانشجویی</h1>
+          <p className="mt-1.5 text-[14px] text-[var(--text-secondary)]">
+            اتصال مستقیم به سامانه آموزش مجازی دانشگاه ملی مهارت
           </p>
         </div>
 
@@ -68,36 +69,32 @@ export function LoginPage({ isDark, onToggleTheme, onLogin }: LoginPageProps) {
           <div>
             <label
               htmlFor="username"
-              className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--text-secondary)]"
             >
-              نام کاربری (شماره دانشجویی)
+              نام کاربری
             </label>
-            <div className="relative">
-              <User className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="username"
-                name="username"
-                type="text"
-                dir="ltr"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="مثال: 05121055705000"
-                disabled={isLoading}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-10 pl-3 text-right text-sm text-slate-900 outline-none transition placeholder:text-right focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-800"
-              />
-            </div>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              dir="ltr"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="05121055705000"
+              disabled={isLoading}
+              className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--raised)] px-3 text-end font-mono text-[14px] text-[var(--text)] tabular-nums outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] disabled:opacity-60"
+            />
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--text-secondary)]"
             >
               رمز عبور
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 id="password"
                 name="password"
@@ -106,17 +103,21 @@ export function LoginPage({ isDark, onToggleTheme, onLogin }: LoginPageProps) {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="رمز عبور خود را وارد کنید"
+                placeholder="رمز عبور"
                 disabled={isLoading}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-10 pl-10 text-right text-sm text-slate-900 outline-none transition placeholder:text-right focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-800"
+                className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--raised)] ps-10 pe-3 text-end text-[14px] text-[var(--text)] outline-none transition-colors placeholder:text-start placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface)] disabled:opacity-60"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'مخفی کردن رمز' : 'نمایش رمز'}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+                className="absolute start-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+                ) : (
+                  <Eye className="h-4 w-4" strokeWidth={1.5} />
+                )}
               </button>
             </div>
           </div>
@@ -124,9 +125,9 @@ export function LoginPage({ isDark, onToggleTheme, onLogin }: LoginPageProps) {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
+              className="flex items-start gap-2 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3 py-2.5 text-[13px] text-[var(--danger)]"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>{error}</span>
             </div>
           )}
@@ -134,25 +135,25 @@ export function LoginPage({ isDark, onToggleTheme, onLogin }: LoginPageProps) {
           <button
             type="submit"
             disabled={isLoading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/25 transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] text-[14px] font-medium text-[var(--accent-ink)] transition-[background-color,transform] hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>در حال ورود...</span>
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                <span>در حال ورود</span>
               </>
             ) : (
-              <span>ورود به سامانه</span>
+              <span>ورود</span>
             )}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs leading-relaxed text-slate-400 dark:text-slate-500">
-          اطلاعات ورود شما مستقیماً از طریق پراکسی به{' '}
-          <span dir="ltr" className="font-mono text-slate-500 dark:text-slate-400">
+        <p className="mt-6 border-t border-[var(--border)] pt-4 text-[12px] leading-relaxed text-[var(--text-muted)]">
+          درخواست‌ها از طریق پراکسی به{' '}
+          <bdi dir="ltr" className="font-mono text-[var(--text-secondary)]">
             lms14.tvu.ac.ir
-          </span>{' '}
-          ارسال می‌شود و در هیچ دیتابیسی ذخیره نمی‌گردد.
+          </bdi>{' '}
+          ارسال می‌شوند و اطلاعات ورود شما ذخیره نمی‌گردد.
         </p>
       </div>
     </div>

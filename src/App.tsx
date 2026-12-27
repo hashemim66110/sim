@@ -89,11 +89,12 @@ export default function App() {
 
   if (isCheckingSession) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600 dark:text-indigo-400" />
-        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
-          در حال بررسی وضعیت نشست...
-        </p>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg)]">
+        <Loader2
+          className="h-5 w-5 animate-spin text-[var(--text-muted)]"
+          strokeWidth={1.5}
+        />
+        <p className="mt-3 text-[13px] text-[var(--text-secondary)]">در حال بررسی نشست</p>
       </div>
     );
   }

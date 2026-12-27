@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  BookOpen,
-  CalendarClock,
-  Layers,
-  Loader2,
-  Search,
-} from 'lucide-react';
+import { AlertCircle, ChevronDown, Loader2, Search } from 'lucide-react';
 import { AuthError, getCourses, getQuizzes, getSessions } from '../services/lmsApi';
 import type { ClassSession, Course, CourseQuiz, Term } from '../types/lms';
+import { formatFaNumber } from '../utils/format';
 import { CourseCard } from './CourseCard';
 import { Navbar } from './Navbar';
 import { SessionList } from './SessionList';
@@ -76,7 +70,7 @@ export function DashboardPage({
           onSessionExpired();
           return;
         }
-        setError(err instanceof Error ? err.message : 'خطا در دریافت اطلاعات از سامانه.');
+        setError(err instanceof Error ? err.message : 'خطا در دریافت اطلاعات از سامانه');
       } finally {
         setIsLoading(false);
       }
@@ -84,7 +78,6 @@ export function DashboardPage({
     [onSessionExpired, statusLoadedForTerm]
   );
 
-  // Silently fetch sessions & quizzes in the background to highlight and prioritize live courses
   useEffect(() => {
     if (statusLoadedForTerm === selectedTermId) return;
     let cancelled = false;
@@ -132,6 +125,13 @@ export function DashboardPage({
     return map;
   }, [quizzes]);
 
+  const liveCount = useMemo(() => {
+    const ids = new Set<string>();
+    for (const id of liveSessionByCourseId.keys()) ids.add(id);
+    for (const id of liveQuizByCourseId.keys()) ids.add(id);
+    return ids.size;
+  }, [liveQuizByCourseId, liveSessionByCourseId]);
+
   const handleTermChange = async (termId: string) => {
     setSelectedTermId(termId);
     setStatusLoadedForTerm(null);
@@ -176,7 +176,7 @@ export function DashboardPage({
   }, [sessions, normalizedQuery]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen bg-[var(--bg)]">
       <Navbar
         studentName={studentName}
         isDark={isDark}
@@ -186,29 +186,42 @@ export function DashboardPage({
         onLogout={onLogout}
       />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        {/* Header & controls */}
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {/* Page header */}
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl dark:text-white">
-              {activeTab === 'courses' ? 'لیست دروس' : 'برنامه کلاس‌های آنلاین'}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {activeTab === 'courses'
-                ? `${courses.length} درس در ترم انتخاب‌شده`
-                : `${sessions.length} جلسه ثبت‌شده در ترم انتخاب‌شده`}
+            <h1 className="text-[24px] font-medium text-[var(--text)]">
+              {activeTab === 'courses' ? 'دروس' : 'برنامه کلاسی'}
+            </h1>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[var(--text-secondary)] tabular-nums">
+              {activeTab === 'courses' ? (
+                <span>{formatFaNumber(courses.length)} درس</span>
+              ) : (
+                <span>{formatFaNumber(sessions.length)} جلسه</span>
+              )}
+              {liveCount > 0 && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--live-class)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--live-class)]" />
+                    {formatFaNumber(liveCount)} در حال برگزاری
+                  </span>
+                </>
+              )}
             </p>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             {terms.length > 0 && (
               <div className="relative">
-                <Layers className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <select
                   value={selectedTermId}
                   onChange={(e) => void handleTermChange(e.target.value)}
                   disabled={isLoading}
-                  className="h-10 w-full appearance-none rounded-xl border border-slate-200 bg-white pr-9 pl-8 text-sm font-medium text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 sm:w-auto dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  aria-label="انتخاب ترم"
+                  className="h-9 w-full appearance-none rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] ps-3 pe-8 text-[13px] font-medium text-[var(--text)] outline-none transition-colors focus:border-[var(--accent)] disabled:opacity-60 sm:w-auto"
                 >
                   {terms.map((term) => (
                     <option key={term.id} value={term.id}>
@@ -216,93 +229,109 @@ export function DashboardPage({
                     </option>
                   ))}
                 </select>
+                <ChevronDown
+                  className="pointer-events-none absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  strokeWidth={1.5}
+                />
               </div>
             )}
 
             <div className="relative">
-              <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search
+                className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                strokeWidth={1.5}
+              />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={activeTab === 'courses' ? 'جستجوی درس یا استاد...' : 'جستجوی جلسه...'}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white pr-9 pl-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 sm:w-64 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                placeholder="جستجو"
+                aria-label="جستجو"
+                className="h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] ps-8 pe-3 text-[13px] text-[var(--text)] outline-none transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] sm:w-56"
               />
             </div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="mb-6 inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        {/* Underline tabs */}
+        <nav
+          aria-label="نمایش"
+          className="mt-6 flex gap-6 border-b border-[var(--border)]"
+        >
           <button
             type="button"
             onClick={() => {
               setActiveTab('courses');
               void loadData('courses', selectedTermId, false);
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            className={`relative -mb-px pb-3 text-[14px] font-medium transition-colors ${
               activeTab === 'courses'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                ? 'border-b-2 border-[var(--text)] text-[var(--text)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
             }`}
           >
-            <BookOpen className="h-4 w-4" />
-            <span>دروس من</span>
+            دروس من
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('sessions')}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+            className={`relative -mb-px pb-3 text-[14px] font-medium transition-colors ${
               activeTab === 'sessions'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
+                ? 'border-b-2 border-[var(--text)] text-[var(--text)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
             }`}
           >
-            <CalendarClock className="h-4 w-4" />
-            <span>برنامه کلاسی</span>
+            برنامه کلاسی
           </button>
-        </div>
+        </nav>
 
         {/* Error banner */}
         {error && (
-          <div className="mb-6 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+          <div
+            role="alert"
+            className="mt-6 flex items-center gap-2 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[13px] text-[var(--danger)]"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>{error}</span>
           </div>
         )}
 
         {/* Content */}
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white py-20 dark:border-slate-800 dark:bg-slate-900">
-            <Loader2 className="h-8 w-8 animate-spin text-indigo-600 dark:text-indigo-400" />
-            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">در حال دریافت اطلاعات...</p>
-          </div>
-        ) : activeTab === 'courses' ? (
-          filteredCourses.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
-              <BookOpen className="mx-auto mb-3 h-10 w-10 text-slate-300 dark:text-slate-600" />
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                {searchQuery ? 'درسی مطابق با جستجوی شما پیدا نشد.' : 'در این ترم درسی ثبت نشده است.'}
-              </p>
+        <div className="mt-6">
+          {isLoading ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] py-20">
+              <Loader2
+                className="h-5 w-5 animate-spin text-[var(--text-muted)]"
+                strokeWidth={1.5}
+              />
+              <p className="mt-3 text-[13px] text-[var(--text-secondary)]">در حال دریافت اطلاعات</p>
             </div>
+          ) : activeTab === 'courses' ? (
+            filteredCourses.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-6 py-16 text-center">
+                <p className="text-[14px] text-[var(--text-secondary)]">
+                  {searchQuery ? 'درسی مطابق جستجو پیدا نشد' : 'در این ترم درسی ثبت نشده است'}
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredCourses.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    course={course}
+                    liveSession={liveSessionByCourseId.get(course.id)}
+                    liveQuiz={liveQuizByCourseId.get(course.id)}
+                    onSelect={onSelectCourse}
+                    onJoinError={(msg) => setError(msg)}
+                  />
+                ))}
+              </div>
+            )
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredCourses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  course={course}
-                  liveSession={liveSessionByCourseId.get(course.id)}
-                  liveQuiz={liveQuizByCourseId.get(course.id)}
-                  onSelect={onSelectCourse}
-                  onJoinError={(msg) => setError(msg)}
-                />
-              ))}
-            </div>
-          )
-        ) : (
-          <SessionList sessions={filteredSessions} />
-        )}
+            <SessionList sessions={filteredSessions} />
+          )}
+        </div>
       </main>
     </div>
   );

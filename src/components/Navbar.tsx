@@ -1,4 +1,4 @@
-import { ArrowRight, GraduationCap, LogOut, Moon, RefreshCw, Sun } from 'lucide-react';
+import { ArrowRight, LogOut, Moon, RefreshCw, Sun } from 'lucide-react';
 
 interface NavbarProps {
   studentName: string;
@@ -20,58 +20,72 @@ export function Navbar({
   onBack,
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/85">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-2.5 sm:gap-3">
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/92 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--raised)] px-2.5 text-[13px] font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] active:scale-[0.98]"
             >
-              <ArrowRight className="h-4 w-4" />
-              <span className="hidden sm:inline">بازگشت</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+              <span>بازگشت</span>
             </button>
           )}
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-600/25">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
-              المس
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[140px] sm:max-w-xs">
-              {studentName}
-            </p>
+
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--text)] text-[13px] font-semibold text-[var(--surface)]"
+            >
+              ا
+            </span>
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="text-[15px] font-semibold text-[var(--text)]">المس</span>
+              <span className="hidden h-3 w-px bg-[var(--border-strong)] sm:inline-block" />
+              <span className="hidden truncate text-[13px] text-[var(--text-secondary)] sm:inline">
+                <bdi>{studentName}</bdi>
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={onRefresh}
             disabled={isRefreshing}
             title="بروزرسانی"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            aria-label="بروزرسانی"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-transparent text-[var(--text-secondary)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)] disabled:opacity-50"
           >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`}
+              strokeWidth={1.5}
+            />
           </button>
 
           <button
             type="button"
             onClick={onToggleTheme}
             title={isDark ? 'حالت روشن' : 'حالت تاریک'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            aria-label={isDark ? 'حالت روشن' : 'حالت تاریک'}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-transparent text-[var(--text-secondary)] transition-colors hover:bg-[var(--raised)] hover:text-[var(--text)]"
           >
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isDark ? (
+              <Sun className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <Moon className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </button>
 
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--danger-border)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4 -scale-x-100" strokeWidth={1.5} />
             <span className="hidden sm:inline">خروج</span>
           </button>
         </div>

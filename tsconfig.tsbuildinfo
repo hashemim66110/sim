@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/components/CourseCard.tsx","./src/components/CourseDetailPage.tsx","./src/components/DashboardPage.tsx","./src/components/LoginPage.tsx","./src/components/Navbar.tsx","./src/components/SessionList.tsx","./src/services/lmsApi.ts","./src/services/lmsParser.ts","./src/types/lms.ts","./src/utils/courseTheme.ts"],"version":"5.9.3"}

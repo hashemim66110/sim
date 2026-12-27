@@ -1,20 +1,47 @@
+import { useEffect, useState } from 'react';
 import { Clock, ExternalLink, Loader2, X } from 'lucide-react';
 import { useAutoJoinContext } from '../context/AutoJoinContext';
+import type { AutoJoinEntry } from '../hooks/useAutoJoin';
 import { formatCountdownFa } from '../utils/jalaliTime';
+
+const EXIT_MS = 300;
 
 export function AutoJoinDock() {
   const { nowMs, entries, cancelAutoJoin } = useAutoJoinContext();
   const list = Object.values(entries);
 
-  if (list.length === 0) return null;
+  const [renderedList, setRenderedList] = useState<AutoJoinEntry[]>(list);
+  const [isExiting, setIsExiting] = useState(false);
+
+  useEffect(() => {
+    if (list.length > 0) {
+      setIsExiting(false);
+      setRenderedList(list);
+      return;
+    }
+
+    if (renderedList.length > 0) {
+      setIsExiting(true);
+      const timer = window.setTimeout(() => {
+        setRenderedList([]);
+        setIsExiting(false);
+      }, EXIT_MS);
+      return () => window.clearTimeout(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries]);
+
+  if (renderedList.length === 0) return null;
 
   return (
     <aside
       aria-label="ورود خودکار فعال"
-      className="fixed inset-x-0 bottom-4 z-50 mx-auto max-w-2xl px-4"
+      className={`fixed inset-x-0 bottom-4 z-50 mx-auto max-w-2xl px-4 ${
+        isExiting ? 'animate-dock-out' : 'animate-dock-in'
+      }`}
     >
       <div className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[0_8px_28px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_28px_rgba(0,0,0,0.45)]">
-        {list.map((entry) => {
+        {renderedList.map((entry) => {
           const isOpened = entry.phase === 'opened';
           const isError = entry.phase === 'error';
           const isBusy = entry.phase === 'joining' || entry.phase === 'retrying';
@@ -48,7 +75,7 @@ export function AutoJoinDock() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-[var(--text)] truncate max-w-[260px] sm:max-w-xs">
+                    <span className="max-w-[260px] truncate font-medium text-[var(--text)] sm:max-w-xs">
                       <bdi>{entry.title}</bdi>
                     </span>
                     <span className={`inline-flex items-center gap-1 tabular-nums ${accentText}`}>

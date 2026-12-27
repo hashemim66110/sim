@@ -656,7 +656,7 @@ export function CourseDetailPage({
         </nav>
 
         {/* Body */}
-        <div className="mt-6">
+        <div key={activeTab} className="animate-enter mt-6">
           {activeTab === 'chat' ? (
             <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
               <div className="max-h-[420px] min-h-[220px] space-y-3 overflow-y-auto p-5">

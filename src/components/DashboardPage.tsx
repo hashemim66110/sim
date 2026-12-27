@@ -396,7 +396,7 @@ export function DashboardPage({
         )}
 
         {/* Content */}
-        <div className="mt-6">
+        <div key={activeTab} className="animate-enter mt-6">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] py-20">
               <Loader2

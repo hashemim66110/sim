@@ -79,22 +79,27 @@
   }
 }
 
-/* Smooth Hero View Transitions */
+/* Smooth 300ms Hero View Transitions */
 ::view-transition-group(*) {
-  animation-duration: 360ms;
+  animation-duration: 300ms;
   animation-timing-function: var(--ease-ui);
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 200ms;
+  animation-duration: 300ms;
   animation-timing-function: var(--ease-ui);
 }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-new(*),
+  .animate-enter,
+  .animate-toast-in,
+  .animate-toast-out,
+  .animate-dock-in,
+  .animate-dock-out {
     animation-duration: 0.01ms !important;
   }
 }
@@ -110,6 +115,66 @@
   }
 }
 
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dock-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
 .animate-enter {
-  animation: page-enter 280ms var(--ease-ui) both;
+  animation: page-enter 300ms var(--ease-ui) both;
+}
+
+.animate-toast-in {
+  animation: toast-in 300ms var(--ease-ui) both;
+}
+
+.animate-toast-out {
+  animation: toast-out 300ms var(--ease-ui) both;
+}
+
+.animate-dock-in {
+  animation: dock-in 300ms var(--ease-ui) both;
+}
+
+.animate-dock-out {
+  animation: dock-out 300ms var(--ease-ui) both;
 }

@@ -7,6 +7,7 @@ interface ToastItem {
   id: number;
   message: string;
   variant: ToastVariant;
+  isLeaving: boolean;
 }
 
 interface ToastContextValue {
@@ -17,19 +18,25 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+const EXIT_MS = 300;
 let nextToastId = 1;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, isLeaving: true } : t))
+    );
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, EXIT_MS);
   }, []);
 
   const showToast = useCallback(
     (message: string, variant: ToastVariant = 'info') => {
       const id = nextToastId++;
-      setToasts((prev) => [...prev, { id, message, variant }]);
+      setToasts((prev) => [...prev, { id, message, variant, isLeaving: false }]);
       window.setTimeout(() => {
         dismiss(id);
       }, 4000);
@@ -62,7 +69,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <div
                 key={toast.id}
                 role={isError ? 'alert' : 'status'}
-                className={`animate-enter pointer-events-auto flex items-start justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-[13px] shadow-[0_8px_24px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${
+                className={`pointer-events-auto flex items-start justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-[13px] shadow-[0_8px_24px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${
+                  toast.isLeaving ? 'animate-toast-out' : 'animate-toast-in'
+                } ${
                   isError
                     ? 'border-[var(--danger-border)] bg-[var(--surface)] text-[var(--danger)]'
                     : isSuccess

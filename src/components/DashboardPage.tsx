@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, Loader2, Search } from 'lucide-react';
+import { makeSessionKey, useAutoJoin } from '../hooks/useAutoJoin';
 import { AuthError, getCourses, getQuizzes, getSessions } from '../services/lmsApi';
 import type { ClassSession, Course, CourseQuiz, Term } from '../types/lms';
 import { formatFaNumber } from '../utils/format';
+import { isSessionStartingSoon } from '../utils/jalaliTime';
 import { CourseCard } from './CourseCard';
 import { Navbar } from './Navbar';
 import { SessionList } from './SessionList';
@@ -45,6 +47,7 @@ export function DashboardPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { nowMs, entries: autoJoinEntries, scheduleAutoJoin, cancelAutoJoin } = useAutoJoin();
 
   const loadData = useCallback(
     async (tab: ActiveTab, termId: string, force = false) => {
@@ -125,12 +128,54 @@ export function DashboardPage({
     return map;
   }, [quizzes]);
 
+  const soonSessionByCourseId = useMemo(() => {
+    const map = new Map<string, ClassSession>();
+    for (const s of sessions) {
+      if (
+        s.status === 'upcoming' &&
+        s.courseId &&
+        isSessionStartingSoon(s.startsAtMs, nowMs)
+      ) {
+        const existing = map.get(s.courseId);
+        if (
+          !existing ||
+          (typeof s.startsAtMs === 'number' &&
+            typeof existing.startsAtMs === 'number' &&
+            s.startsAtMs < existing.startsAtMs)
+        ) {
+          map.set(s.courseId, s);
+        }
+      }
+    }
+    return map;
+  }, [nowMs, sessions]);
+
+  const autoJoinByCourseId = useMemo(() => {
+    const map = new Map<string, (typeof autoJoinEntries)[string]>();
+    for (const entry of Object.values(autoJoinEntries)) {
+      if (!map.has(entry.courseId)) {
+        map.set(entry.courseId, entry);
+      }
+    }
+    return map;
+  }, [autoJoinEntries]);
+
   const liveCount = useMemo(() => {
     const ids = new Set<string>();
     for (const id of liveSessionByCourseId.keys()) ids.add(id);
     for (const id of liveQuizByCourseId.keys()) ids.add(id);
     return ids.size;
   }, [liveQuizByCourseId, liveSessionByCourseId]);
+
+  const soonCount = useMemo(() => {
+    let count = 0;
+    for (const id of soonSessionByCourseId.keys()) {
+      if (!liveSessionByCourseId.has(id) && !liveQuizByCourseId.has(id)) {
+        count++;
+      }
+    }
+    return count;
+  }, [liveQuizByCourseId, liveSessionByCourseId, soonSessionByCourseId]);
 
   const handleTermChange = async (termId: string) => {
     setSelectedTermId(termId);
@@ -157,12 +202,25 @@ export function DashboardPage({
 
     return [...matched].sort((a, b) => {
       const aLiveScore =
-        (liveSessionByCourseId.has(a.id) ? 2 : 0) + (liveQuizByCourseId.has(a.id) ? 1 : 0);
+        (liveSessionByCourseId.has(a.id) ? 8 : 0) +
+        (liveQuizByCourseId.has(a.id) ? 4 : 0) +
+        (soonSessionByCourseId.has(a.id) ? 2 : 0) +
+        (autoJoinByCourseId.has(a.id) ? 1 : 0);
       const bLiveScore =
-        (liveSessionByCourseId.has(b.id) ? 2 : 0) + (liveQuizByCourseId.has(b.id) ? 1 : 0);
+        (liveSessionByCourseId.has(b.id) ? 8 : 0) +
+        (liveQuizByCourseId.has(b.id) ? 4 : 0) +
+        (soonSessionByCourseId.has(b.id) ? 2 : 0) +
+        (autoJoinByCourseId.has(b.id) ? 1 : 0);
       return bLiveScore - aLiveScore;
     });
-  }, [courses, liveQuizByCourseId, liveSessionByCourseId, normalizedQuery]);
+  }, [
+    autoJoinByCourseId,
+    courses,
+    liveQuizByCourseId,
+    liveSessionByCourseId,
+    normalizedQuery,
+    soonSessionByCourseId,
+  ]);
 
   const filteredSessions = useMemo(() => {
     if (!normalizedQuery) return sessions;
@@ -207,6 +265,17 @@ export function DashboardPage({
                   <span className="inline-flex items-center gap-1.5 text-[var(--live-class)]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--live-class)]" />
                     {formatFaNumber(liveCount)} در حال برگزاری
+                  </span>
+                </>
+              )}
+              {soonCount > 0 && (
+                <>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[var(--live-quiz)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--live-quiz)]" />
+                    {formatFaNumber(soonCount)} نزدیک به شروع
                   </span>
                 </>
               )}
@@ -316,16 +385,38 @@ export function DashboardPage({
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredCourses.map((course) => (
-                  <CourseCard
-                    key={course.id}
-                    course={course}
-                    liveSession={liveSessionByCourseId.get(course.id)}
-                    liveQuiz={liveQuizByCourseId.get(course.id)}
-                    onSelect={onSelectCourse}
-                    onJoinError={(msg) => setError(msg)}
-                  />
-                ))}
+                {filteredCourses.map((course) => {
+                  const soonSession = soonSessionByCourseId.get(course.id);
+                  const autoJoin =
+                    (soonSession &&
+                      autoJoinEntries[makeSessionKey(course.id, soonSession.sessionId)]) ||
+                    autoJoinByCourseId.get(course.id);
+
+                  return (
+                    <CourseCard
+                      key={course.id}
+                      course={course}
+                      nowMs={nowMs}
+                      liveSession={liveSessionByCourseId.get(course.id)}
+                      liveQuiz={liveQuizByCourseId.get(course.id)}
+                      soonSession={soonSession}
+                      autoJoin={autoJoin}
+                      onSelect={onSelectCourse}
+                      onScheduleAutoJoin={(session) => {
+                        if (typeof session.startsAtMs === 'number') {
+                          scheduleAutoJoin(
+                            course.id,
+                            session.sessionId,
+                            session.title,
+                            session.startsAtMs
+                          );
+                        }
+                      }}
+                      onCancelAutoJoin={cancelAutoJoin}
+                      onJoinError={(msg) => setError(msg)}
+                    />
+                  );
+                })}
               </div>
             )
           ) : (
